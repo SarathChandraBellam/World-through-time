@@ -10,6 +10,11 @@ export interface PlateMesh { positions: Int16Array; plate: Uint16Array; born: Ui
 
 const VERTEX_BYTES = 12
 
+/** The data files hold binary data as base64 text, because some web hosts refuse .bin files. */
+export function unpack(file: { base64: string }): ArrayBuffer {
+  return Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)).buffer
+}
+
 export function parseMesh(buf: ArrayBuffer): PlateMesh {
   const view = new DataView(buf)
   const nv = view.getUint32(0, true), nf = view.getUint32(4, true)

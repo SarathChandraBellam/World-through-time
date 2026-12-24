@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { Rotations, parseMesh, parseRotations, toVec, type Meta, type ModelId } from '../src/plates.ts'
+import { Rotations, parseMesh, parseRotations, toVec, unpack, type Meta, type ModelId } from '../src/plates.ts'
 
-const file = (name: string): ArrayBuffer => { const b = readFileSync(new URL(`../public/data/${name}`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer }
+const file = (name: string) => unpack(JSON.parse(readFileSync(new URL(`../public/data/${name}.json`, import.meta.url), 'utf8')))
 const meta: Meta = JSON.parse(readFileSync(new URL('../public/data/geology.json', import.meta.url), 'utf8'))
-const load = (m: ModelId) => new Rotations(parseRotations(file(`rotations-${m}.bin`)), meta)
+const load = (m: ModelId) => new Rotations(parseRotations(file(`rotations-${m}`)), meta)
 const places = [[501, 28.6, 77.2], [801, -35.3, 149.1], [201, -10, -55]] as const
 
 // Positions from the GPlates web service (gws.gplates.org), fetched 24 December 2026: [lon, lat] of Delhi, Canberra and central Brazil.
@@ -43,7 +43,7 @@ test('India speeds up, then slows after meeting Asia', () => {
 })
 
 test('the mesh is whole', () => {
-  const m = parseMesh(file('plates.bin'))
+  const m = parseMesh(file('plates'))
   assert.ok(m.index.every((i) => i < m.plate.length)); assert.ok(m.plate.every((p) => p < meta.plateIds.length)); assert.ok(m.group.every((g) => g < meta.groups.length))
   for (let i = 0; i < m.positions.length; i += 3) { const n = Math.hypot(m.positions[i], m.positions[i + 1], m.positions[i + 2]) / 32767; assert.ok(Math.abs(n - 1) < 0.001) }
 })

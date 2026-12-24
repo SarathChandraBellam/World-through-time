@@ -9,7 +9,7 @@ Inputs (CC BY 4.0 unless noted):
 Usage: python tools/build_geology.py <models dir> <AGE_mosaic.tif> <countries.geojson> <output dir>
 Needs: pygplates numpy scipy shapely pillow
 """
-import json, struct, sys
+import base64, json, struct, sys
 from pathlib import Path
 import numpy as np
 import pygplates
@@ -23,6 +23,13 @@ OUT.mkdir(parents=True, exist_ok=True)
 T_MAX, STEP = 600, 5          # million years
 CELL = 0.06                   # triangle size on the unit sphere, about 380 km
 SIMPLIFY = {0: 0.0016, 1: 0.0007}
+
+
+
+def save(name, data):
+    """Binary data as base64 inside JSON: some web hosts refuse unknown file types such as .bin."""
+    (OUT / f"{name}.json").write_text(json.dumps({"base64": base64.b64encode(data).decode()}))
+
 
 GROUPS = ["other", "north-america", "south-america", "eurasia", "india", "africa", "australia", "antarctica"]
 
@@ -100,7 +107,7 @@ def plates():
             rec["p"] = np.round(v * 32767); rec["plate"] = index[pid]; rec["born"] = min(born, 60000); rec["kind"] = kind; rec["group"] = groups.of(xyz, pid)
             verts.append(rec); tris.append((t + base).astype("<u4")); base += len(v)
     V, F = np.concatenate(verts), np.concatenate(tris)
-    (OUT / "plates.bin").write_bytes(struct.pack("<II", len(V), len(F)) + V.tobytes() + F.tobytes())
+    save("plates", struct.pack("<II", len(V), len(F)) + V.tobytes() + F.tobytes())
     rots = {"muller2022": MODELS / "mul/optimisation/1000_0_rotfile_MantleOpt.rot", "merdith2021": MODELS / "mer/Rotations/1000_0_rotfile_Merdith_etal.rot"}
     times = list(range(0, T_MAX + 1, STEP))
     for name, path in rots.items():
@@ -110,7 +117,7 @@ def plates():
                 x, y, z, a = (lambda r: (*r.get_euler_pole_and_angle()[0].to_xyz(), r.get_euler_pole_and_angle()[1]))(model.get_rotation(float(t), pid))
                 q[i, j] = [x * np.sin(a / 2), y * np.sin(a / 2), z * np.sin(a / 2), np.cos(a / 2)]
                 if j and q[i, j] @ q[i, j - 1] < 0: q[i, j] *= -1
-        (OUT / f"rotations-{name}.bin").write_bytes(np.round(q * 32767).astype("<i2").tobytes())
+        save(f"rotations-{name}", np.round(q * 32767).astype("<i2").tobytes())
     print("vertices", len(V), "triangles", len(F), "plates", len(ids))
     return {"plateIds": ids, "groups": GROUPS, "step": STEP, "tMax": T_MAX, "models": list(rots)}
 

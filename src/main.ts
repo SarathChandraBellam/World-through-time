@@ -3,7 +3,7 @@ import './style.css'
 import geology from './content/geology.json'
 import topicsFile from './content/topics.json'
 import { Globe, type Label, type Rgb, type View } from './globe.ts'
-import { Rotations, parseMesh, parseRotations, type Meta, type ModelId } from './plates.ts'
+import { Rotations, parseMesh, parseRotations, unpack, type Meta, type ModelId } from './plates.ts'
 
 type Unit = 'Ma' | 'ka'
 interface Claim { title: string; when: string; text: string; confidence: string; reason: string; evidence: { source: string; quote: string }[] }
@@ -220,7 +220,7 @@ function listen(): void {
 
 async function start(): Promise<void> {
   const get = async (name: string) => { const r = await fetch(data(name)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r }
-  const [m, mesh, a, b] = await Promise.all([get('geology.json').then((r) => r.json() as Promise<Meta>), ...['plates.bin', 'rotations-muller2022.bin', 'rotations-merdith2021.bin'].map((n) => get(n).then((r) => r.arrayBuffer()))] as const)
+  const [m, mesh, a, b] = await Promise.all([get('geology.json').then((r) => r.json() as Promise<Meta>), ...['plates.json', 'rotations-muller2022.json', 'rotations-merdith2021.json'].map((n) => get(n).then((r) => r.json()).then(unpack))] as const)
   meta = m
   rotations.muller2022 = new Rotations(parseRotations(a), m); rotations.merdith2021 = new Rotations(parseRotations(b), m)
   globe = new Globe($('#globe'), $('#labels'), parseMesh(mesh), m, { sea: SEA, line: rgb('#8fc6cc'), landNow: rgb('#cfdcae'), landLost: rgb('#f5a13b') })
