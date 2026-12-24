@@ -1,0 +1,46 @@
+{
+  "topics": [
+    { "id": "geology", "title": "Geological evolution", "status": "in progress",
+      "sections": [
+        { "id": "pangaea", "title": "Pangaea", "status": "built" },
+        { "id": "gondwana", "title": "Gondwana", "status": "built" },
+        { "id": "india", "title": "India's journey", "status": "built" },
+        { "id": "coastlines", "title": "Coastlines and land bridges", "tab": "Coastlines", "status": "built" }
+      ],
+      "todo": [
+        "Try it on real phones (tested only in desktop Chrome with a phone-sized window)",
+        "Show ice sheets on the coastline map (no dataset chosen yet)",
+        "Show older shorelines and mountains, not only today's outlines (no dataset chosen yet)",
+        "Get a geologist to read the text"
+      ] },
+    { "id": "people", "title": "Human evolution and migration", "status": "planned",
+      "sections": [
+        { "id": "origins", "title": "African origins of Homo sapiens", "status": "planned" },
+        { "id": "migration", "title": "Human migration across continents", "status": "planned" },
+        { "id": "settlements", "title": "Early settlements and Indigenous populations", "status": "planned" },
+        { "id": "forced-migration", "title": "Voluntary and forced migrations", "status": "planned" }
+      ], "todo": [] },
+    { "id": "genetics", "title": "Population genetics", "status": "planned",
+      "sections": [
+        { "id": "ancient-dna", "title": "Ancient DNA research", "status": "planned" },
+        { "id": "ancestry", "title": "Population ancestry and admixture", "status": "planned" },
+        { "id": "relationships", "title": "Genetic relationships between populations", "status": "planned" },
+        { "id": "migration-evidence", "title": "Historical migration evidence", "status": "planned" }
+      ], "todo": [] },
+    { "id": "politics", "title": "Civilizations and political history", "status": "planned",
+      "sections": [
+        { "id": "ancient", "title": "Ancient civilizations", "status": "planned" },
+        { "id": "empires", "title": "Kingdoms, dynasties and empires", "status": "planned" },
+        { "id": "rulers", "title": "Rulers and territorial changes", "status": "planned" },
+        { "id": "wars", "title": "Wars, colonisation and independence", "status": "planned" },
+        { "id": "countries", "title": "Formation of modern countries", "status": "planned" }
+      ], "todo": [] },
+    { "id": "culture", "title": "Cultural evolution", "status": "planned",
+      "sections": [
+        { "id": "languages", "title": "Languages", "status": "planned" },
+        { "id": "religions", "title": "Religions", "status": "planned" },
+        { "id": "trade", "title": "Trade routes", "status": "planned" },
+        { "id": "exchange", "title": "Cultural exchange", "status": "planned" }
+      ], "todo": [] }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "sources": {
+    "muller2022": { "cite": "Müller and others, 2022, Solid Earth", "url": "https://doi.org/10.5194/se-13-1127-2022", "kind": "research paper" },
+    "usgs-historical": { "cite": "US Geological Survey, This Dynamic Earth: Historical perspective", "url": "https://pubs.usgs.gov/gip/dynamic/historical.html", "kind": "government guide" },
+    "usgs-himalaya": { "cite": "US Geological Survey, This Dynamic Earth: The Himalayas", "url": "https://pubs.usgs.gov/gip/dynamic/himalaya.html", "kind": "government guide" },
+    "aubele2012": { "cite": "Aubele and others, 2012, Tectonics", "url": "https://doi.org/10.1029/2011TC003026", "kind": "paper abstract" },
+    "heine2013": { "cite": "Heine and others, 2013, Solid Earth", "url": "https://doi.org/10.5194/se-4-215-2013", "kind": "paper abstract" },
+    "gibbons2013": { "cite": "Gibbons and others, 2013, Journal of Geophysical Research", "url": "https://doi.org/10.1002/jgrb.50079", "kind": "paper abstract" },
+    "storey1995": { "cite": "Storey and others, 1995, Science", "url": "https://doi.org/10.1126/science.267.5199.852", "kind": "paper abstract" },
+    "li2017": { "cite": "Li and others, 2017, Scientific Reports", "url": "https://doi.org/10.1038/s41598-017-00950-x", "kind": "paper abstract" },
+    "livescience2023": { "cite": "Live Science, 2023, quoting a geologist", "url": "https://www.livescience.com/planet-earth/geology/when-did-australia-become-a-continent", "kind": "news article" },
+    "sydney2015": { "cite": "University of Sydney, 2015", "url": "https://www.sydney.edu.au/news-opinion/news/2015/11/09/microplate-discovery-dates-birth-of-himalayas.html", "kind": "university news release" },
+    "vanhinsbergen2012": { "cite": "van Hinsbergen and others, 2012, PNAS", "url": "https://doi.org/10.1073/pnas.1117262109", "kind": "paper abstract" },
+    "exon2004": { "cite": "Exon and others, 2004, Ocean Drilling Program Leg 189", "url": "https://doi.org/10.2973/odp.proc.sr.189.101.2004", "kind": "paper abstract" },
+    "degroeve2022": { "cite": "De Groeve and others, 2022, Global Ecology and Biogeography", "url": "https://doi.org/10.1111/geb.13573", "kind": "paper abstract" },
+    "nsf2023": { "cite": "US National Science Foundation, 2023", "url": "https://www.nsf.gov/news/bering-land-bridge-formed-surprisingly-late-during-last-ice", "kind": "government news" },
+    "hamacher2023": { "cite": "Hamacher and others, 2023, Journal of Archaeological Science", "url": "https://doi.org/10.1016/j.jas.2023.105819", "kind": "paper abstract" },
+    "walker2020": { "cite": "Walker and others, 2020, Antiquity", "url": "https://doi.org/10.15184/aqy.2020.49", "kind": "paper abstract" }
+  },
+  "claims": {
+    "pangaea-forms": {
+      "title": "Pangaea comes together", "when": "About 320 million years ago",
+      "text": "The drifting continents had joined into one supercontinent, Pangaea. Parts of what is now China were still separate in this reconstruction.",
+      "confidence": "approximate", "reason": "The joining took tens of millions of years, so one date is a simplification.",
+      "evidence": [{ "source": "muller2022", "quote": "until 320 Ma when Pangea is assembled" }]
+    },
+    "pangaea-fit": {
+      "title": "How the pieces fitted is argued over", "when": "299 to 252 million years ago",
+      "text": "This map shows one arrangement. Some geologists think the southern continents first sat in a different place against the northern ones (\"Pangaea B\"), then slid into the arrangement shown here during the Permian.",
+      "confidence": "debated", "reason": "Magnetic measurements from rocks are read in different ways.",
+      "evidence": [
+        { "source": "aubele2012", "quote": "is one of the prerequisites for the controversial Pangea B to A transition" },
+        { "source": "aubele2012", "quote": "These results suggest a wrench faulting event associated with intra-Pangea crustal instability and transformation during the Permian." }
+      ]
+    },
+    "pangaea-splits": {
+      "title": "Pangaea starts to split", "when": "About 225 to 200 million years ago",
+      "text": "Rifts opened between the northern and southern halves. The gap between North America and Africa grew into the first part of the Atlantic Ocean.",
+      "confidence": "approximate", "reason": "Rifting began long before ocean opened, so sources give a range.",
+      "evidence": [{ "source": "usgs-historical", "quote": "the supercontinent Pangaea began to break up about 225-200 million years ago, eventually fragmenting into the continents as we know them today" }]
+    },
+    "south-atlantic": {
+      "title": "South America leaves Africa", "when": "Final split 113 to 103 million years ago",
+      "text": "Slow stretching began about 140 million years ago. The two continents then came apart in stages, and the last connection broke near today's Ghana and Brazil.",
+      "confidence": "well supported", "reason": "Matching coasts, rift basins and seafloor records agree on the order of events. Exact dates depend on the model.",
+      "evidence": [{ "source": "heine2013", "quote": "Final break-up between South America and Africa occurred in the conjugate Santos–Benguela margin segment at around 113 Ma and in the equatorial Atlantic domain between the Ghanaian Ridge and the Piauí-Ceará margin at 103 Ma" }]
+    },
+    "gondwana-forms": {
+      "title": "Gondwana comes together", "when": "About 650 to 530 million years ago",
+      "text": "South America, Africa, India, Australia and Antarctica joined into one southern continent. Sources differ on when this finished.",
+      "confidence": "debated", "reason": "One study places the joining at 650 to 600 million years ago. Rocks from South China suggest it was still going on about 533 million years ago.",
+      "evidence": [
+        { "source": "muller2022", "quote": "the assembly of Gondwana (650–600 Ma)" },
+        { "source": "li2017", "quote": "Metamorphic zircon from a hornblendite in the South China Block (SCB) yield U-Pb age of 533 ± 7 Ma" }
+      ]
+    },
+    "gondwana-splits": {
+      "title": "Gondwana starts to break", "when": "About 180 million years ago",
+      "text": "The eastern half (India, Madagascar, Australia and Antarctica) began to pull away from the western half (Africa and South America).",
+      "confidence": "approximate", "reason": "This date comes from a news article quoting a geologist, not directly from a research paper.",
+      "evidence": [{ "source": "livescience2023", "quote": "Gondwana began splintering about 180 million years ago, Collins said" }]
+    },
+    "india-leaves": {
+      "title": "India breaks from Australia and Antarctica", "when": "About 136 to 126 million years ago",
+      "text": "The split opened like a zip, from north to south. It began off north-west Australia and reached the southern tip of India about 10 million years later.",
+      "confidence": "well supported", "reason": "Dated from magnetic stripes in the seafloor. The exact years depend on the model.",
+      "evidence": [{ "source": "gibbons2013", "quote": "starting at ~136 Ma northwest of Australia, and reached the southern tip of India at ~126 Ma" }]
+    },
+    "madagascar": {
+      "title": "India leaves Madagascar behind", "when": "About 94 to 84 million years ago",
+      "text": "India and Madagascar had been side by side. Huge lava flows dated to about 88 million years ago mark the split.",
+      "confidence": "well supported", "reason": "Lava dates and the seafloor model agree.",
+      "evidence": [
+        { "source": "gibbons2013", "quote": "suggests that seafloor spreading between them progressed from south to north from 94 to 84 Ma" },
+        { "source": "storey1995", "quote": "(mean age = 87.6 +/- 0.6 million years ago)" }
+      ]
+    },
+    "india-crossing": {
+      "title": "India crosses the ocean", "when": "About 80 million years ago",
+      "text": "India was an island continent far south of Asia. The Tethys Ocean lay between them and was closing.",
+      "confidence": "approximate", "reason": "Rounded figures from a guide for the public. The two models on this globe also place India differently.",
+      "evidence": [{ "source": "usgs-himalaya", "quote": "About 80 million years ago, India was located roughly 6,400 km south of the Asian continent, moving northward at a rate of about 9 m a century" }]
+    },
+    "india-sprint": {
+      "title": "India at high speed", "when": "About 50 million years ago",
+      "text": "India was moving north at around 15 centimetres a year, close to the fastest speed known for a plate.",
+      "confidence": "approximate", "reason": "The speed comes from seafloor records and varies between studies.",
+      "evidence": [{ "source": "sydney2015", "quote": "50 million years ago, India was travelling northwards at speeds of some 15 centimetres a year" }]
+    },
+    "india-collides": {
+      "title": "India meets Asia", "when": "Between 59 and 34 million years ago",
+      "text": "The collision began to raise the Himalayas. Its date has long been argued over: 47 million years ago in one study, 40 to 50 in another source. A third view has two collisions, with the main one only 25 to 20 million years ago. The map still shows a gap because it draws only today's India: the northern edge that hit first has since been crumpled or pushed under Asia.",
+      "confidence": "debated", "reason": "Seafloor, rock and magnetic evidence give different answers.",
+      "evidence": [
+        { "source": "sydney2015", "quote": "with age-estimates ranging from at least 59 to 34 million years ago" },
+        { "source": "usgs-himalaya", "quote": "This immense mountain range began to form between 40 and 50 million years ago" },
+        { "source": "vanhinsbergen2012", "quote": "can be explained by subduction of highly extended continental and oceanic Indian lithosphere within the Himalaya between approximately 50 and 25 Ma" },
+        { "source": "vanhinsbergen2012", "quote": "collision with thicker and contiguous Indian continental lithosphere occurred around 25-20 Ma" }
+      ]
+    },
+    "antarctica-alone": {
+      "title": "Antarctica is left alone", "when": "About 33.5 million years ago",
+      "text": "Australia had been moving north since the time of the dinosaurs. When the last ridge near Tasmania separated, deep water could flow between the two continents.",
+      "confidence": "well supported", "reason": "Based on cores drilled from the seabed near Tasmania.",
+      "evidence": [
+        { "source": "exon2004", "quote": "The southwestern South Tasman Rise finally separated from Antarctica at the time of the Eocene/Oligocene boundary (~33.5 Ma)" },
+        { "source": "exon2004", "quote": "During the Late Cretaceous, northward movement of Australia away from Antarctica commenced" }
+      ]
+    },
+    "low-sea": {
+      "title": "The sea is at its lowest", "when": "From about 26,000 years ago",
+      "text": "Ice sheets on land held so much water that the sea was over 130 metres lower. This map shows the exposed land but not the ice.",
+      "confidence": "well supported", "reason": "Many records agree on a very low sea at this time. The exact depth varies from place to place.",
+      "evidence": [{ "source": "degroeve2022", "quote": "sea levels were >130 m lower than at present, resulting in seaward-shifted coastlines and shallow shelf seas" }]
+    },
+    "bass": {
+      "title": "Tasmania is cut off", "when": "About 14,500 to 12,000 years ago", "bridge": "bass",
+      "text": "People could once walk from mainland Australia to Tasmania. This map's data last joins them 14,500 years ago. A study that also draws on Tasmanian Aboriginal oral traditions puts the final flooding at about 12,000.",
+      "confidence": "debated", "reason": "Small differences in seabed depth and land movement shift the date by thousands of years.",
+      "evidence": [{ "source": "hamacher2023", "quote": "we estimate the Bassian Land Bridge was finally submerged approximately 12,000 years ago" }]
+    },
+    "sunda": {
+      "title": "South-east Asia becomes islands", "when": "About 13,500 years ago", "bridge": "sunda",
+      "text": "The Malay Peninsula, Sumatra, Borneo and Java were one landmass, often called Sundaland. In this data, the last land link between the peninsula and Java goes at this time.",
+      "confidence": "approximate", "reason": "Our own calculation from the coastline data, which moves in 500-year steps and cells a few kilometres wide.",
+      "evidence": [{ "source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)" }]
+    },
+    "bering": {
+      "title": "The Bering land bridge floods", "when": "About 11,500 years ago", "bridge": "bering",
+      "text": "Dry land joined Siberia and Alaska. One study finds that the bridge appeared only about 35,700 years ago, before this map starts. In this data it was last joined 11,500 years ago.",
+      "confidence": "approximate", "reason": "The flooding date is our own calculation from the coastline data. The opening date comes from one study of Arctic seabed mud.",
+      "evidence": [
+        { "source": "nsf2023", "quote": "Bering Land Bridge was flooded until 35,700 years ago" },
+        { "source": "degroeve2022", "quote": "with emerging land bridges leading to the isolation of marine biota and the connection of land-bridge islands to the continents" }
+      ]
+    },
+    "doggerland": {
+      "title": "Britain becomes an island", "when": "About 10,000 years ago", "bridge": "doggerland",
+      "text": "Doggerland, a land where people lived, joined Britain to Europe. In this data the last link goes about 10,000 years ago. A tsunami hit what remained about 8,150 years ago, and how much damage it did is still discussed.",
+      "confidence": "approximate", "reason": "The date the link broke is our own calculation from the coastline data.",
+      "evidence": [
+        { "source": "walker2020", "quote": "Around 8150 BP, the Storegga tsunami struck North-west Europe" },
+        { "source": "walker2020", "quote": "the now submerged Mesolithic North Sea landscape" }
+      ]
+    },
+    "torres": {
+      "title": "New Guinea and Australia separate", "when": "About 10,000 years ago", "bridge": "torres",
+      "text": "Australia, New Guinea and Tasmania formed one continent, often called Sahul. In this data the last link to New Guinea, across Torres Strait, goes about 10,000 years ago.",
+      "confidence": "approximate", "reason": "Our own calculation from the coastline data. The strait is shallow, so small errors matter.",
+      "evidence": [{ "source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)" }]
+    },
+    "palk": {
+      "title": "Sri Lanka becomes an island", "when": "About 9,500 years ago", "bridge": "palk",
+      "text": "India and Sri Lanka were joined across the shallow Palk Strait. In this data the last link goes about 9,500 years ago.",
+      "confidence": "approximate", "reason": "Our own calculation from the coastline data. The strait is shallow, so small errors matter.",
+      "evidence": [{ "source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)" }]
+    }
+  },
+  "sections": [
+    { "id": "pangaea", "intro": "Nearly all land was once joined. Drag the time column to pull it apart.",
+      "unit": "Ma", "oldest": 340, "start": 250, "view": [5, 20, 1], "highlight": ["north-america", "south-america", "eurasia", "india", "africa", "australia", "antarctica"],
+      "stops": [
+        { "claim": "pangaea-forms", "t": 320, "view": [-10, 15, 1] },
+        { "claim": "pangaea-fit", "t": 275, "view": [5, 10, 1] },
+        { "claim": "pangaea-splits", "t": 200, "view": [15, -5, 0.9] },
+        { "claim": "south-atlantic", "t": 103, "view": [-5, -15, 0.8] }
+      ] },
+    { "id": "gondwana", "intro": "The southern continent that held India, Africa, South America, Australia and Antarctica.",
+      "unit": "Ma", "oldest": 600, "start": 200, "view": [-45, 30, 1], "highlight": ["south-america", "india", "africa", "australia", "antarctica"],
+      "stops": [
+        { "claim": "gondwana-forms", "t": 530, "view": [-30, 0, 1] },
+        { "claim": "gondwana-splits", "t": 180, "view": [-45, 30, 0.9] },
+        { "claim": "india-leaves", "t": 126, "view": [-50, 70, 0.8] },
+        { "claim": "south-atlantic", "t": 103, "view": [-10, -15, 0.85] },
+        { "claim": "madagascar", "t": 84, "view": [-30, 50, 0.75] },
+        { "claim": "antarctica-alone", "t": 33.5, "view": [-55, 135, 0.85] }
+      ] },
+    { "id": "india", "intro": "India broke away from the far south, crossed an ocean and ran into Asia.",
+      "unit": "Ma", "oldest": 200, "start": 120, "view": [-12, 65, 1], "highlight": ["india"],
+      "stops": [
+        { "claim": "india-leaves", "t": 126, "view": [-45, 65, 0.85] },
+        { "claim": "madagascar", "t": 84, "view": [-25, 55, 0.85] },
+        { "claim": "india-crossing", "t": 80, "view": [-5, 65, 0.95] },
+        { "claim": "india-sprint", "t": 50, "view": [8, 72, 0.85] },
+        { "claim": "india-collides", "t": 47, "view": [18, 78, 0.75] }
+      ] },
+    { "id": "coastlines", "intro": "Watch the sea rise after the last ice age. Orange land is under water today.",
+      "unit": "ka", "oldest": 26, "start": 20, "view": [5, 115, 1], "highlight": [],
+      "stops": [
+        { "claim": "low-sea", "t": 26, "view": [5, 115, 1] },
+        { "claim": "bass", "t": 14.5, "view": [-38, 145, 0.27] },
+        { "claim": "sunda", "t": 13.5, "view": [0, 108, 0.45] },
+        { "claim": "bering", "t": 11.5, "view": [64, -170, 0.45] },
+        { "claim": "doggerland", "t": 10, "view": [53.5, 3, 0.24] },
+        { "claim": "torres", "t": 10, "view": [-10, 141, 0.3] },
+        { "claim": "palk", "t": 9.5, "view": [9.5, 80, 0.17] }
+      ] }
+  ],
+  "labels": {
+    "Ma": [
+      { "text": "Equator", "at": [0, 0] },
+      { "text": "North America", "plate": 101, "at": [45, -100], "group": "north-america" },
+      { "text": "South America", "plate": 201, "at": [-10, -55], "group": "south-america" },
+      { "text": "Africa", "plate": 701, "at": [-5, 23], "group": "africa" },
+      { "text": "India", "plate": 501, "at": [21, 78], "group": "india" },
+      { "text": "Australia", "plate": 801, "at": [-25, 134], "group": "australia" },
+      { "text": "Antarctica", "plate": 802, "at": [-80, 60], "group": "antarctica" },
+      { "text": "Europe", "plate": 301, "at": [54, 25], "group": "eurasia" },
+      { "text": "Siberia", "plate": 401, "at": [64, 105], "group": "eurasia" },
+      { "text": "North China", "plate": 601, "at": [38, 112], "group": "eurasia" }
+    ],
+    "ka": [
+      { "text": "Equator", "at": [0, 0] }, { "text": "Beringia", "at": [62, -172] }, { "text": "Doggerland", "at": [54.5, 3] }, { "text": "Sundaland", "at": [2, 107] },
+      { "text": "Sahul", "at": [-11, 137] }, { "text": "India", "at": [22, 78] }, { "text": "Australia", "at": [-25, 134] },
+      { "text": "Africa", "at": [5, 22] }, { "text": "Europe", "at": [49, 18] }, { "text": "North America", "at": [45, -100] }, { "text": "South America", "at": [-10, -55] },
+      { "text": "Tasmania", "at": [-42, 146.6] }, { "text": "Sri Lanka", "at": [7.6, 80.7] }, { "text": "New Guinea", "at": [-5.5, 142] }, { "text": "Britain", "at": [52.8, -1.6] },
+      { "text": "Siberia", "at": [65, 130] }, { "text": "Alaska", "at": [65, -152] }, { "text": "Borneo", "at": [1, 114] }, { "text": "Java", "at": [-7.4, 110] }
+    ]
+  },
+  "periods": {
+    "Ma": [
+      ["Quaternary", 2.58, "#F9F97F"], ["Neogene", 23.04, "#FFE619"], ["Paleogene", 66, "#FD9A52"], ["Cretaceous", 143.1, "#7FC64E"], ["Jurassic", 201.4, "#34B2C9"],
+      ["Triassic", 251.902, "#812B92"], ["Permian", 298.9, "#F04028"], ["Carboniferous", 358.86, "#67A599"], ["Devonian", 419.62, "#CB8C37"], ["Silurian", 443.1, "#B3E1B6"],
+      ["Ordovician", 486.85, "#009270"], ["Cambrian", 538.8, "#7FA056"], ["Ediacaran", 635, "#FFC3E1"]
+    ],
+    "ka": [["Holocene", 11.7, "#FEF2E0"], ["Pleistocene", 2580, "#FFF2AE"]]
+  }
+}

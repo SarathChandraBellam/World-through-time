@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Through Time</title>
+<meta name="claude:search" content="An interactive globe of Earth's geological history. Drag a column of geological periods to watch Pangaea and Gondwana break apart, India cross an ocean and hit Asia, and coastlines flood after the last ice age. Each event shows its source, a quote and how sure we are. A plate tectonics and continental drift atlas in deep teal with map colours.">
+<meta name="theme-color" content="#0a4753">
+</head>
+<body>
+<header>
+  <h1>World Through Time</h1>
+  <details id="topics"><summary></summary><ol></ol></details>
+</header>
+<nav id="sections" aria-label="Sections"></nav>
+<main>
+  <section id="stage" aria-label="Globe and timeline">
+    <div id="globe" tabindex="0" role="application" aria-label="Globe. Drag to turn it, pinch or scroll to zoom. Arrow keys and plus or minus also work."></div>
+    <div id="labels" aria-hidden="true"></div>
+    <div id="when"><strong></strong><span></span></div>
+    <p id="notice" hidden></p>
+    <button id="play" type="button"></button>
+    <div id="column" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Time"></div>
+  </section>
+  <section id="story">
+    <p id="intro"></p>
+    <dl id="readout"></dl>
+    <fieldset id="models"><legend>Reconstruction</legend></fieldset>
+    <ol id="stops"></ol>
+    <footer id="about"></footer>
+  </section>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

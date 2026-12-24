@@ -1,0 +1,26 @@
+{
+  "name": "world-through-time",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check && vite build",
+    "check": "tsc --noEmit && node --test tests/*.test.ts",
+    "status": "node tools/write_status.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/geologica": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
