@@ -6,7 +6,7 @@ import geology from './content/geology.json'
 import people from './content/people.json'
 import politics from './content/politics.json'
 import topicsFile from './content/topics.json'
-import { Globe, type Label, type Rgb, type View } from './globe.ts'
+import { Globe, type Label, type Look, type Rgb, type View } from './globe.ts'
 import { Landscapes, ages, relief } from './landscapes.ts'
 import { drawnRoutes, join, mappedRoutes, parseFinds, parseLanguages, type Dots, type Ink, type Languages } from './overlays.ts'
 import { Rotations, parseMesh, parseRotations, toVec, unpack, type Meta, type ModelId, type Table } from './plates.ts'
@@ -21,14 +21,16 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = ''
 }
 const link = (text: string, href: string) => { const a = make('a', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a }
 const para = (...parts: (string | Node)[]) => { const el = make('p'); el.append(...parts); return el }
-const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Rgb
+/** Reads #rrggbb, and #rgb too, because the build shortens colours where it can. */
+const rgb = (hex: string): Rgb => (hex.length === 4 ? [1, 2, 3].map((i) => parseInt(hex[i] + hex[i], 16) / 255) : [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)) as Rgb
 const mix = (a: Rgb, b: Rgb, k: number): Rgb => a.map((v, i) => v + (b[i] - v) * k) as Rgb
 
-const SEA = rgb('#0f4c5f'), PLAIN = rgb('#a9c4b4')
 const COLORS: Record<string, Rgb> = {
-  other: rgb('#a9c4b4'), 'north-america': rgb('#d5cf5c'), 'south-america': rgb('#6cc070'), eurasia: rgb('#b9a2dd'), india: rgb('#f4583f'),
+  'north-america': rgb('#d5cf5c'), 'south-america': rgb('#6cc070'), eurasia: rgb('#b9a2dd'), india: rgb('#f4583f'),
   africa: rgb('#f0b03f'), australia: rgb('#f3a3bb'), antarctica: rgb('#eef6f6'),
 }
+/** The colour sets of style.css. The first one is what a new visitor sees. */
+const LOOKS = [['white', 'White'], ['cream', 'Cream'], ['blue', 'Blue'], ['teal', 'Teal'], ['black', 'Black']]
 const MODELS: { id: ModelId; name: string; note: string }[] = [
   { id: 'scotese2018', name: 'Landscapes', note: 'Mountains, lowlands and seas, by Scotese and Wright' },
   { id: 'muller2022', name: 'Plain outlines, version 1', note: 'Today’s land shapes, moved by Müller and others' },
@@ -108,7 +110,7 @@ function drawTrack(): void {
     if (start <= from) continue
     const end = Math.min(start, section.oldest), band = make('div', '', 'band'), share = (end - from) / span()
     band.style.cssText = `left:${across(end)}%;width:${share * 100}%;background:${color}`
-    const [r, g, b] = rgb(color)
+    const [r, g, b] = color[0] === '#' ? rgb(color) : [1, 1, 1]
     if (0.3 * r + 0.59 * g + 0.11 * b < 0.42) band.classList.add('dark')
     if (share * width > name.length * 7.4 + 8) band.append(make('b', name))
     track.append(band)
@@ -174,7 +176,7 @@ function drawOptions(): void {
   const ma = unit() === 'Ma', box = $('#options'), kids: Node[] = []
   const close = make('button', 'Close', 'close')
   close.type = 'button'; close.setAttribute('popovertarget', 'options'); close.setAttribute('popovertargetaction', 'hide')
-  kids.push(close, make('h2', 'Map options'))
+  kids.push(close, make('h2', 'Map options'), looks())
   if (ma) {
     const set = make('fieldset')
     set.append(make('legend', 'Three teams’ maps of the past'))
@@ -219,6 +221,34 @@ function drawOptions(): void {
        para('Coastlines: ', link('De Groeve and others 2022', 'https://doi.org/10.21942/uva.17215094.v1'), ', CC BY 4.0, resampled for this globe. ', ...macrostrat, ...etopo)]),
   para('A personal project. Not reviewed by geologists.'))
   box.replaceChildren(...kids)
+}
+
+/** The colour choices. Each sample wears its own colour set. */
+function looks(): HTMLElement {
+  const set = make('fieldset', '', 'looks'), now = document.documentElement.dataset.look
+  set.append(make('legend', 'Colours'))
+  for (const [id, name] of LOOKS) {
+    const label = make('label'), input = make('input'), sample = make('i')
+    input.type = 'radio'; input.name = 'look'; input.value = id; input.checked = id === now
+    input.onchange = () => {
+      wear(id); globe.look = seaLook(); paintLand(); dirty = true
+      try { localStorage.setItem('look', id) } catch { /* Some browsers block saving. The choice then lasts until the page closes. */ }
+    }
+    sample.dataset.look = id
+    label.append(input, sample, name); set.append(label)
+  }
+  return set
+}
+const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()
+const seaLook = (): Look => ({ deep: rgb(css('deep')), mid: rgb(css('mid')), shallow: rgb(css('shallow')), grid: rgb(css('grid')), glow: rgb(css('glow')), rim: Number(css('rim')) })
+function wear(id: string | null): void {
+  document.documentElement.dataset.look = LOOKS.some(([x]) => x === id) ? id! : LOOKS[0][0]
+  $<HTMLMetaElement>('meta[name=theme-color]').content = css('page')
+}
+/** Colours of the plain outline maps. The shelf around the land is a mix of land and sea. */
+function paintLand(): void {
+  const sea = rgb(css('deep')), plain = rgb(css('plain')), tint = meta.groups.map((g) => (section.highlight.includes(g) ? COLORS[g] : plain))
+  globe.setLand(tint, tint.map((c) => mix(sea, c, 0.36)))
 }
 
 const words = (w: Words) => para(...w.map((x) => (typeof x === 'string' ? x : link(x.text, x.url))))
@@ -274,10 +304,9 @@ function openSection(id: string): void {
   section = content.sections.find((s) => s.id === id) ?? content.sections[0]
   playing = false; glide = null; t = section.start; untouched = true; picked = ''; chosen = section.stops.findIndex((s) => s.t === t)
   globe.view = viewOf(section.view, section.on, t); rideWith(section.view, section.on, t)
-  const tint = meta.groups.map((g) => (section.highlight.includes(g) ? COLORS[g] : PLAIN))
-  globe.setLand(tint, tint.map((c) => mix(SEA, c, 0.36)))
+  paintLand()
   globe.mark(section.mark ? globe.relief.row(section.mark) : -1)
-  globe.mute = topic.id === 'geology' ? 0 : has('states') ? 0.8 : 0.55
+  globe.mute = topic.id === 'geology' ? 0 : has('states') ? 0.8 : 0.25
   globe.setLabels([...section.sites.map((s): Label => ({ text: s.name, kind: 'site', at: s.at, from: s.t + section.step / 2, to: s.to, claim: s.claim })), ...((content.labels[section.id] ?? content.labels[unit()] ?? []) as Label[])])
   $('#intro').textContent = section.intro
   $('#event').dataset.claim = ''
@@ -485,6 +514,9 @@ function listen(): void {
 }
 
 async function start(): Promise<void> {
+  let saved: string | null = null
+  try { saved = localStorage.getItem('look') } catch { /* Saving is blocked. */ }
+  wear(saved)
   const small = innerWidth < 900
   const today = relief(data(small ? 'today-small.webp' : 'today.webp'))
   landscapes = new Landscapes({ step: 5, last: 540, keep: small ? 7 : 12, onReady: () => { dirty = true }, load: (at) => (at === 0 ? today : relief(data(`land/${at}.webp`), small ? 2048 : undefined)) })
@@ -494,7 +526,8 @@ async function start(): Promise<void> {
   states = new States(small || devicePixelRatio * innerWidth < 1500 ? 2048 : 4096, get, () => { dirty = true })
   globe = new Globe($('#globe'), $('#labels'), {
     pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, today: await today, states, routeInks: ROUTE_LOOKS,
-    colors: { sea: SEA, line: rgb('#a5dbe0'), drowned: rgb('#f5a13b'), faint: rgb('#1d3b33'), strong: rgb('#c8230f') },
+    look: seaLook(),
+    colors: { drowned: rgb('#f5a13b'), faint: rgb('#1d3b33'), strong: rgb('#c8230f') },
   })
   globe.avoid = [$('#brand'), $('#sections'), $('#open-options'), $('#card'), $('#time')]
   globe.resize()

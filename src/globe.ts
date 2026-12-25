@@ -24,6 +24,8 @@ export interface Label {
 }
 /** `coast` is today's relief with the sea level of the last ice age (`ice`, thousand years ago) or with states (`year`). `t` is the timeline position. */
 export type Scene = { map: 'relief'; t: number } | { map: 'plain'; t: number; rotations: Rotations } | { map: 'coast'; t: number; ice: number; year?: number }
+/** The colours of the ocean and of the edge of the globe. `rim` is how bright the edge is, from 0 to 1. */
+export type Look = Record<'deep' | 'mid' | 'shallow' | 'grid' | 'glow', Rgb> & { rim: number }
 type Rect = [number, number, number, number]
 const meets = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
@@ -66,7 +68,7 @@ export class Globe {
   private today: THREE.Texture
   private plainMaterial: THREE.RawShaderMaterial
 
-  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; today: THREE.Texture; states: States; routeInks: Ink[]; colors: Record<'sea' | 'line' | 'drowned' | 'faint' | 'strong', Rgb> }) {
+  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; today: THREE.Texture; states: States; routeInks: Ink[]; colors: Record<'drowned' | 'faint' | 'strong', Rgb>; look: Look }) {
     this.host = host; this.labelHost = labelHost; this.relief = parts.relief; this.landscapes = parts.landscapes; this.today = parts.today; this.states = parts.states
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -74,7 +76,7 @@ export class Globe {
 
     const u = (value: unknown) => ({ value })
     this.uniforms = {
-      ...Object.fromEntries(Object.entries(parts.colors).map(([k, v]) => [k, u(v)])),
+      ...Object.fromEntries(Object.entries({ ...parts.colors, ...parts.look }).map(([k, v]) => [k, u(v)])),
       rot: u(null), step_: u(5), time_: u(0), timeA: u(0), timeB: u(0), mapA: u(null), mapB: u(null), blend: u(0), mode: u(0),
       coast: u(null), coastStep: u(0), land: u([]), shelf: u([]), thin: u(1), thick: u(2.5), opacity: u(0.42), screen: u(new THREE.Vector2()), marked: u(-1),
       areas: u(parts.states.texture), areaBox: u(new THREE.Vector4()), areaOn: u(0), mute: u(0), now_: u(0), dotSize: u(6), dashes: u(1),
@@ -119,6 +121,8 @@ export class Globe {
     this.plain.renderOrder = 2; this.plain.frustumCulled = false
     this.scene.add(this.plain)
   }
+
+  set look(l: Look) { for (const [k, v] of Object.entries(l)) this.uniforms[k].value = v }
 
   setCoast(t: THREE.Texture): void { this.uniforms.coast.value = t }
 

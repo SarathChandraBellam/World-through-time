@@ -28,7 +28,14 @@ vec3 settle(vec3 a, vec3 b) {
   float k = d > 0.0 ? early : late;
   return mix(a, b, mix(blend, k, smoothstep(0.03, 0.12, abs(d))));
 }
-float shade(float facing) { return mix(0.5, 1.0, smoothstep(0.0, 0.5, facing)); }`
+/** The relief maps are drawn with one set of sea colours, from deep to shallow. This swaps in the chosen set and leaves land and ice alone. */
+uniform vec3 deep, mid, shallow;
+vec3 dress(vec3 c) {
+  vec3 water = c.g < 0.51 ? mix(deep, mid, clamp((c.g - 0.3) / 0.21, 0.0, 1.0)) : mix(mid, shallow, clamp((c.g - 0.51) / 0.28, 0.0, 1.0));
+  return mix(c, water * min(1.0, 0.4 + 2.0 * c.g), smoothstep(0.09, 0.19, c.b - c.r)); // only the sea is this much bluer than red
+}
+uniform float rim; // how bright the edge of the globe is
+float shade(float facing) { return mix(rim, 1.0, smoothstep(0.0, 0.5, facing)); }`
 
 export const pieceVertex = /* glsl */ `${head}${turn}
 uniform mat4 projectionMatrix, modelViewMatrix; uniform vec3 cameraPosition; uniform float time_, timeA, timeB;
@@ -41,7 +48,7 @@ void main() {
 }`
 export const pieceFragment = /* glsl */ `${head}${relief}
 in vec3 vA, vB; in float vFacing, vKind; out vec4 color;
-void main() { vec3 a = look(mapA, vA), b = look(mapB, vB); bool piece = vKind > 254.5; color = vec4((piece ? mix(a, b, blend) : settle(a, b)) * shade(vFacing), piece ? 1.0 : smoothstep(0.0, 200.0, vKind)); }`
+void main() { vec3 a = look(mapA, vA), b = look(mapB, vB); bool piece = vKind > 254.5; color = vec4(dress(piece ? mix(a, b, blend) : settle(a, b)) * shade(vFacing), piece ? 1.0 : smoothstep(0.0, 200.0, vKind)); }`
 
 export const plainVertex = /* glsl */ `${head}${turn}
 uniform mat4 projectionMatrix, modelViewMatrix; uniform vec3 cameraPosition; uniform float time_; uniform vec3 land[8]; uniform vec3 shelf[8];
@@ -53,8 +60,8 @@ void main() {
   vFacing = dot(p, normalize(cameraPosition - p)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`
 export const plainFragment = /* glsl */ `${head}
-in vec3 vColor; in float vFacing; out vec4 color;
-void main() { color = vec4(vColor * mix(0.5, 1.0, smoothstep(0.0, 0.5, vFacing)), 1.0); }`
+uniform float rim; in vec3 vColor; in float vFacing; out vec4 color;
+void main() { color = vec4(vColor * mix(rim, 1.0, smoothstep(0.0, 0.5, vFacing)), 1.0); }`
 
 /** Today's coast: every segment is a thin rectangle, so its width is in screen pixels. */
 export const lineVertex = /* glsl */ `${head}${turn}
@@ -79,7 +86,7 @@ export const seaVertex = /* glsl */ `${head}
 uniform mat4 projectionMatrix, modelViewMatrix; in vec3 position; out vec3 vPos;
 void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 export const seaFragment = /* glsl */ `${head}${relief}
-uniform vec3 cameraPosition, sea, line, drowned; uniform sampler2D coast; uniform float coastStep; uniform int mode; // 0 relief, 1 plain, 2 relief with ice-age coast
+uniform vec3 cameraPosition, grid, drowned; uniform sampler2D coast; uniform float coastStep; uniform int mode; // 0 relief, 1 plain, 2 relief with ice-age coast
 uniform sampler2D areas; uniform vec4 areaBox; uniform float areaOn, mute; // areaBox: west, north, width, height in degrees
 in vec3 vPos; out vec4 color;
 float rule(float v, float every, float w) { float d = abs(fract(v / every + 0.5) - 0.5) * every; return 1.0 - smoothstep(0.6 * w, 1.6 * w, d); }
@@ -89,14 +96,15 @@ float dry(ivec2 p, ivec2 size) {
 }
 void main() {
   vec3 n = normalize(vPos), v = vec3(n.x, -n.z, n.y); float lat = asin(clamp(v.z, -1.0, 1.0)), lon = atan(v.y, v.x);
-  vec3 c = sea;
+  vec3 c = deep;
   if (mode == 0) c = settle(look(mapA, v), look(mapB, v));
   if (mode == 2) c = look(mapA, v);
   float wet = mode == 1 ? 1.0 : 1.0 - smoothstep(0.5, 0.56, c.r);
+  if (mode != 1) c = dress(c);
   vec2 deg = degrees(vec2(lon, lat)); float lonWidth = min(fwidth(deg.x), fwidth(mod(deg.x + 360.0, 360.0)));
   float meridian = abs(deg.y) > 80.0 ? 0.0 : rule(deg.x, 30.0, lonWidth);
-  c = mix(c, line, 0.16 * wet * max(meridian, rule(deg.y, 30.0, fwidth(deg.y))));
-  c = mix(c, line, 0.5 * wet * (1.0 - smoothstep(0.7 * fwidth(deg.y), 1.7 * fwidth(deg.y), abs(deg.y))));
+  c = mix(c, grid, 0.16 * wet * max(meridian, rule(deg.y, 30.0, fwidth(deg.y))));
+  c = mix(c, grid, 0.5 * wet * (1.0 - smoothstep(0.7 * fwidth(deg.y), 1.7 * fwidth(deg.y), abs(deg.y))));
   if (mode == 2) {
     ivec2 size = textureSize(coast, 0); vec2 px = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI) * vec2(size) - 0.5; ivec2 b = ivec2(floor(px)); vec2 f = px - vec2(b);
     float m = mix(mix(dry(b, size), dry(b + ivec2(1, 0), size), f.x), mix(dry(b + ivec2(0, 1), size), dry(b + ivec2(1, 1), size), f.x), f.y);
@@ -114,8 +122,8 @@ void main() {
 
 /** A soft rim of light around the globe. */
 export const airFragment = /* glsl */ `${head}
-uniform vec3 cameraPosition, line; in vec3 vPos; out vec4 color;
-void main() { vec3 ray = normalize(vPos - cameraPosition); float miss = length(cross(cameraPosition, ray)); float a = miss > 1.0 ? 0.42 * pow(clamp((1.07 - miss) / 0.07, 0.0, 1.0), 2.4) : 0.42 * pow(miss, 40.0); color = vec4(line, a); }`
+uniform vec3 cameraPosition, glow; in vec3 vPos; out vec4 color;
+void main() { vec3 ray = normalize(vPos - cameraPosition); float miss = length(cross(cameraPosition, ray)); float a = miss > 1.0 ? 0.42 * pow(clamp((1.07 - miss) / 0.07, 0.0, 1.0), 2.4) : 0.42 * pow(miss, 40.0); color = vec4(glow, a); }`
 
 
 /** Many small dots: dated finds, languages. Hidden outside their time and behind the horizon. */

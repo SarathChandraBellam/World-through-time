@@ -19,7 +19,7 @@ Four of the five topics have a first version. Population genetics is planned.
 - Use the arrows to go from event to event. Every event shows its date, how sure we are and why, and an exact quote with a link to the source.
 - **Before** and **After** compare the borders around an event.
 - Tap a state to see its name and how long it is on the map. Tap a named dot to open its event.
-- **Map options** explains the colours and lists the data. For geology it also switches to two plainer maps from other teams.
+- **Map options** changes the colours (white, cream, blue, teal or black), explains them and lists the data. For geology it also switches to two plainer maps from other teams.
 
 ## Run it
 

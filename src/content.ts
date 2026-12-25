@@ -50,7 +50,7 @@ export function yearBands(section: Section): [string, number, string][] {
   const newest = LAST_YEAR - section.newest
   for (let end = Math.ceil(newest / size) * size, i = 0; LAST_YEAR - end < section.oldest; end -= size, i++) {
     const from = end - size, name = size === 100 ? `${from}s` : from < 0 ? `${-from} to ${end === 0 ? 1 : -end} BCE` : `${from || 1} to ${end} CE`
-    bands.push([name, LAST_YEAR - from, i % 2 ? '#bcd9d6' : '#e4f0ea'])
+    bands.push([name, LAST_YEAR - from, `var(--years-${i % 2 ? 'b' : 'a'})`])
   }
   return bands
 }
