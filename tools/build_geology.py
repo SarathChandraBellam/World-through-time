@@ -9,7 +9,7 @@ Inputs (CC BY 4.0 unless noted):
 Usage: python tools/build_geology.py <models dir> <AGE_mosaic.tif> <countries.geojson> <output dir>
 Needs: pygplates numpy scipy shapely pillow
 """
-import base64, json, struct, sys
+import json, struct, sys
 from pathlib import Path
 import numpy as np
 import pygplates
@@ -17,18 +17,12 @@ import shapely
 import shapely.geometry
 from PIL import Image
 from scipy import ndimage
+from shared import quaternions, save, triangulate
 
 MODELS, COAST, COUNTRIES, OUT = map(Path, sys.argv[1:5])
 OUT.mkdir(parents=True, exist_ok=True)
 T_MAX, STEP = 600, 5          # million years
-CELL = 0.06                   # triangle size on the unit sphere, about 380 km
 SIMPLIFY = {0: 0.0016, 1: 0.0007}
-
-
-
-def save(name, data):
-    """Binary data as base64 inside JSON: some web hosts refuse unknown file types such as .bin."""
-    (OUT / f"{name}.json").write_text(json.dumps({"base64": base64.b64encode(data).decode()}))
 
 
 GROUPS = ["other", "north-america", "south-america", "eurasia", "india", "africa", "australia", "antarctica"]
@@ -63,30 +57,6 @@ class Groups:
         return g
 
 
-def triangulate(xyz, tol):
-    """Fill a polygon on the sphere with small triangles, working in an equal-area plane."""
-    c = xyz.mean(0); c /= np.linalg.norm(c)
-    e = np.cross([0, 0, 1.0] if abs(c[2]) < .9 else [1.0, 0, 0], c); e /= np.linalg.norm(e); n = np.cross(c, e)
-    k = np.sqrt(2 / np.maximum(1 + xyz @ c, 1e-6))
-    poly = shapely.Polygon(np.c_[k * (xyz @ e), k * (xyz @ n)]).buffer(tol, join_style="mitre", mitre_limit=1.5).simplify(tol)  # the small buffer closes seams between pieces
-    if poly.is_empty: return None
-    x0, y0, x1, y1 = poly.bounds
-    gx, gy = np.meshgrid(np.arange(np.floor(x0 / CELL), np.ceil(x1 / CELL)) * CELL, np.arange(np.floor(y0 / CELL), np.ceil(y1 / CELL)) * CELL)
-    parts = shapely.intersection(shapely.box(gx.ravel(), gy.ravel(), gx.ravel() + CELL, gy.ravel() + CELL), poly)
-    tris = shapely.get_parts(shapely.constrained_delaunay_triangles(parts[~shapely.is_empty(parts)]))
-    tris = tris[shapely.area(tris) > 1e-9]
-    if not len(tris): return None
-    p = shapely.get_coordinates(tris).reshape(-1, 4, 2)[:, :3].reshape(-1, 2)
-    u, inv = np.unique(np.round(p, 6), axis=0, return_inverse=True)
-    r2 = (u ** 2).sum(1); s = np.sqrt(np.maximum(1 - r2 / 4, 0))
-    v = np.outer(1 - r2 / 2, c) + (s * u[:, 0])[:, None] * e + (s * u[:, 1])[:, None] * n
-    f = inv.reshape(-1, 3)
-    a, b, d = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
-    flip = np.einsum("ij,ij->i", np.cross(b - a, d - a), a) < 0
-    f[flip] = f[flip][:, ::-1]
-    return v, f
-
-
 def plates():
     files = {0: MODELS / "mul/Continents/shapes_continents.gpml", 1: MODELS / "mul/Coastlines/shapes_coastlines_Merdith_etal.gpmlz"}
     feats = [(kind, f) for kind, p in files.items() for f in pygplates.FeatureCollection(str(p))]
@@ -107,17 +77,11 @@ def plates():
             rec["p"] = np.round(v * 32767); rec["plate"] = index[pid]; rec["born"] = min(born, 60000); rec["kind"] = kind; rec["group"] = groups.of(xyz, pid)
             verts.append(rec); tris.append((t + base).astype("<u4")); base += len(v)
     V, F = np.concatenate(verts), np.concatenate(tris)
-    save("plates", struct.pack("<II", len(V), len(F)) + V.tobytes() + F.tobytes())
+    save(OUT / "plates.json", struct.pack("<II", len(V), len(F)) + V.tobytes() + F.tobytes())
     rots = {"muller2022": MODELS / "mul/optimisation/1000_0_rotfile_MantleOpt.rot", "merdith2021": MODELS / "mer/Rotations/1000_0_rotfile_Merdith_etal.rot"}
     times = list(range(0, T_MAX + 1, STEP))
     for name, path in rots.items():
-        model = pygplates.RotationModel(str(path)); q = np.zeros((len(ids), len(times), 4))
-        for i, pid in enumerate(ids):
-            for j, t in enumerate(times):
-                x, y, z, a = (lambda r: (*r.get_euler_pole_and_angle()[0].to_xyz(), r.get_euler_pole_and_angle()[1]))(model.get_rotation(float(t), pid))
-                q[i, j] = [x * np.sin(a / 2), y * np.sin(a / 2), z * np.sin(a / 2), np.cos(a / 2)]
-                if j and q[i, j] @ q[i, j - 1] < 0: q[i, j] *= -1
-        save(f"rotations-{name}", np.round(q * 32767).astype("<i2").tobytes())
+        save(OUT / f"rotations-{name}.json", quaternions(pygplates.RotationModel(str(path)), ids, times))
     print("vertices", len(V), "triangles", len(F), "plates", len(ids))
     return {"plateIds": ids, "groups": GROUPS, "step": STEP, "tMax": T_MAX, "models": list(rots)}
 

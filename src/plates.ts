@@ -1,10 +1,12 @@
-/** Reading the plate files made by tools/build_geology.py, and the rotation maths. No drawing here. */
+/** Reading the plate files made by the scripts in tools/, and the rotation maths. No drawing here. */
 
 export type Vec3 = [number, number, number]
 export type Quat = [number, number, number, number]
-export type ModelId = 'muller2022' | 'merdith2021'
+export type ModelId = 'scotese2018' | 'muller2022' | 'merdith2021'
 
-export interface Meta { plateIds: number[]; groups: string[]; step: number; tMax: number; models: ModelId[]; bridges: Record<string, number> }
+/** Which plates a rotation file holds, and its time steps. */
+export interface Table { plateIds: number[]; step: number; tMax: number }
+export interface Meta extends Table { groups: string[]; models: ModelId[]; bridges: Record<string, number> }
 
 export interface PlateMesh { positions: Int16Array; plate: Uint16Array; born: Uint16Array; group: Uint8Array; kind: Uint8Array; index: Uint32Array }
 
@@ -55,16 +57,20 @@ export function rotate([x, y, z, w]: Quat, [a, b, c]: Vec3): Vec3 {
 export class Rotations {
   readonly times: number
   readonly quats: Float32Array
-  private meta: Meta
-  constructor(quats: Float32Array, meta: Meta) {
+  readonly rows: number
+  private meta: Table
+  constructor(quats: Float32Array, meta: Table) {
     this.quats = quats
     this.meta = meta
+    this.rows = meta.plateIds.length
     this.times = meta.tMax / meta.step + 1
-    if (quats.length !== meta.plateIds.length * this.times * 4) throw new Error('The rotation file does not match geology.json. Run tools/build_geology.py again.')
+    if (quats.length !== this.rows * this.times * 4) throw new Error('The rotation file does not match its list of plates. Run the build scripts in tools/ again.')
   }
 
+  row(plateId: number): number { return this.meta.plateIds.indexOf(plateId) }
+
   at(plateId: number, t: number): Quat {
-    const row = this.meta.plateIds.indexOf(plateId)
+    const row = this.row(plateId)
     if (row < 0) throw new Error(`Plate ${plateId} is not in the model`)
     const s = Math.max(0, Math.min(this.times - 1, t / this.meta.step)), i = Math.min(Math.floor(s), this.times - 2), f = s - i
     const a = (row * this.times + i) * 4

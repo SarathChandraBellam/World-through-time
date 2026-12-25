@@ -5,12 +5,12 @@
         { "id": "pangaea", "title": "Pangaea", "status": "built" },
         { "id": "gondwana", "title": "Gondwana", "status": "built" },
         { "id": "india", "title": "India's journey", "status": "built" },
+        { "id": "mountains", "title": "Mountains", "status": "built" },
         { "id": "coastlines", "title": "Coastlines and land bridges", "tab": "Coastlines", "status": "built" }
       ],
       "todo": [
         "Try it on real phones (tested only in desktop Chrome with a phone-sized window)",
         "Show ice sheets on the coastline map (no dataset chosen yet)",
-        "Show older shorelines and mountains, not only today's outlines (no dataset chosen yet)",
         "Get a geologist to read the text"
       ] },
     { "id": "people", "title": "Human evolution and migration", "status": "planned",

@@ -1,228 +1,570 @@
 {
   "sources": {
-    "muller2022": { "cite": "Müller and others, 2022, Solid Earth", "url": "https://doi.org/10.5194/se-13-1127-2022", "kind": "research paper" },
-    "usgs-historical": { "cite": "US Geological Survey, This Dynamic Earth: Historical perspective", "url": "https://pubs.usgs.gov/gip/dynamic/historical.html", "kind": "government guide" },
-    "usgs-himalaya": { "cite": "US Geological Survey, This Dynamic Earth: The Himalayas", "url": "https://pubs.usgs.gov/gip/dynamic/himalaya.html", "kind": "government guide" },
-    "aubele2012": { "cite": "Aubele and others, 2012, Tectonics", "url": "https://doi.org/10.1029/2011TC003026", "kind": "paper abstract" },
-    "heine2013": { "cite": "Heine and others, 2013, Solid Earth", "url": "https://doi.org/10.5194/se-4-215-2013", "kind": "paper abstract" },
-    "gibbons2013": { "cite": "Gibbons and others, 2013, Journal of Geophysical Research", "url": "https://doi.org/10.1002/jgrb.50079", "kind": "paper abstract" },
-    "storey1995": { "cite": "Storey and others, 1995, Science", "url": "https://doi.org/10.1126/science.267.5199.852", "kind": "paper abstract" },
-    "li2017": { "cite": "Li and others, 2017, Scientific Reports", "url": "https://doi.org/10.1038/s41598-017-00950-x", "kind": "paper abstract" },
-    "livescience2023": { "cite": "Live Science, 2023, quoting a geologist", "url": "https://www.livescience.com/planet-earth/geology/when-did-australia-become-a-continent", "kind": "news article" },
-    "sydney2015": { "cite": "University of Sydney, 2015", "url": "https://www.sydney.edu.au/news-opinion/news/2015/11/09/microplate-discovery-dates-birth-of-himalayas.html", "kind": "university news release" },
-    "vanhinsbergen2012": { "cite": "van Hinsbergen and others, 2012, PNAS", "url": "https://doi.org/10.1073/pnas.1117262109", "kind": "paper abstract" },
-    "exon2004": { "cite": "Exon and others, 2004, Ocean Drilling Program Leg 189", "url": "https://doi.org/10.2973/odp.proc.sr.189.101.2004", "kind": "paper abstract" },
-    "degroeve2022": { "cite": "De Groeve and others, 2022, Global Ecology and Biogeography", "url": "https://doi.org/10.1111/geb.13573", "kind": "paper abstract" },
-    "nsf2023": { "cite": "US National Science Foundation, 2023", "url": "https://www.nsf.gov/news/bering-land-bridge-formed-surprisingly-late-during-last-ice", "kind": "government news" },
-    "hamacher2023": { "cite": "Hamacher and others, 2023, Journal of Archaeological Science", "url": "https://doi.org/10.1016/j.jas.2023.105819", "kind": "paper abstract" },
-    "walker2020": { "cite": "Walker and others, 2020, Antiquity", "url": "https://doi.org/10.15184/aqy.2020.49", "kind": "paper abstract" }
+    "muller2022": {"cite": "Müller and others, 2022, Solid Earth", "url": "https://doi.org/10.5194/se-13-1127-2022", "kind": "research paper"},
+    "usgs-historical": {"cite": "US Geological Survey, This Dynamic Earth: Historical perspective", "url": "https://pubs.usgs.gov/gip/dynamic/historical.html", "kind": "government guide"},
+    "usgs-himalaya": {"cite": "US Geological Survey, This Dynamic Earth: The Himalayas", "url": "https://pubs.usgs.gov/gip/dynamic/himalaya.html", "kind": "government guide"},
+    "aubele2012": {"cite": "Aubele and others, 2012, Tectonics", "url": "https://doi.org/10.1029/2011TC003026", "kind": "paper abstract"},
+    "heine2013": {"cite": "Heine and others, 2013, Solid Earth", "url": "https://doi.org/10.5194/se-4-215-2013", "kind": "paper abstract"},
+    "gibbons2013": {"cite": "Gibbons and others, 2013, Journal of Geophysical Research", "url": "https://doi.org/10.1002/jgrb.50079", "kind": "paper abstract"},
+    "storey1995": {"cite": "Storey and others, 1995, Science", "url": "https://doi.org/10.1126/science.267.5199.852", "kind": "paper abstract"},
+    "li2017": {"cite": "Li and others, 2017, Scientific Reports", "url": "https://doi.org/10.1038/s41598-017-00950-x", "kind": "paper abstract"},
+    "livescience2023": {"cite": "Live Science, 2023, quoting a geologist", "url": "https://www.livescience.com/planet-earth/geology/when-did-australia-become-a-continent", "kind": "news article"},
+    "sydney2015": {"cite": "University of Sydney, 2015", "url": "https://www.sydney.edu.au/news-opinion/news/2015/11/09/microplate-discovery-dates-birth-of-himalayas.html", "kind": "university news release"},
+    "vanhinsbergen2012": {"cite": "van Hinsbergen and others, 2012, PNAS", "url": "https://doi.org/10.1073/pnas.1117262109", "kind": "paper abstract"},
+    "exon2004": {"cite": "Exon and others, 2004, Ocean Drilling Program Leg 189", "url": "https://doi.org/10.2973/odp.proc.sr.189.101.2004", "kind": "paper abstract"},
+    "degroeve2022": {"cite": "De Groeve and others, 2022, Global Ecology and Biogeography", "url": "https://doi.org/10.1111/geb.13573", "kind": "paper abstract"},
+    "nsf2023": {"cite": "US National Science Foundation, 2023", "url": "https://www.nsf.gov/news/bering-land-bridge-formed-surprisingly-late-during-last-ice", "kind": "government news"},
+    "hamacher2023": {"cite": "Hamacher and others, 2023, Journal of Archaeological Science", "url": "https://doi.org/10.1016/j.jas.2023.105819", "kind": "paper abstract"},
+    "walker2020": {"cite": "Walker and others, 2020, Antiquity", "url": "https://doi.org/10.15184/aqy.2020.49", "kind": "paper abstract"},
+    "ding2017": {"cite": "Ding and others, 2017, Geology", "url": "https://doi.org/10.1130/g38583.1", "kind": "research paper"},
+    "spicer2020": {"cite": "Spicer and others, 2020, National Science Review", "url": "https://doi.org/10.1093/nsr/nwaa091", "kind": "research paper"},
+    "sakai2005": {"cite": "Sakai and others, 2005, Island Arc", "url": "https://doi.org/10.1111/j.1440-1738.2005.00499.x", "kind": "research paper"},
+    "schoene2015": {"cite": "Schoene and others, 2015, Science", "url": "https://doi.org/10.1126/science.aaa0118", "kind": "research paper"},
+    "boschman2021": {"cite": "Boschman, 2021, Earth-Science Reviews", "url": "https://doi.org/10.1016/j.earscirev.2021.103640", "kind": "research paper"},
+    "bird1998": {"cite": "Bird, 1998, Tectonics", "url": "https://doi.org/10.1029/98tc02698", "kind": "research paper"},
+    "nps-rocky": {"cite": "US National Park Service, Rocky Mountain National Park: Geologic activity", "url": "https://www.nps.gov/romo/learn/nature/geologicactivity.htm", "kind": "government guide"},
+    "nps-ranges": {"cite": "US National Park Service, Collisional mountain ranges", "url": "https://www.nps.gov/subjects/geology/plate-tectonics-collisional-mountain-ranges.htm", "kind": "government guide"},
+    "queiroga2016": {"cite": "Queiroga and others, 2016, Ofioliti", "url": "https://doi.org/10.4454/ofioliti.v41i2.443", "kind": "research paper"},
+    "maidment2021": {"cite": "Maidment and others, 2021, Proceedings of the Royal Society B", "url": "https://doi.org/10.1098/rspb.2021.0692", "kind": "research paper"},
+    "hsu1978": {"cite": "Hsü and Bernoulli, 1978, Deep Sea Drilling Project", "url": "https://doi.org/10.2973/dsdp.proc.42-1.149.1978", "kind": "research paper"},
+    "steck2008": {"cite": "Steck, 2008, Swiss Journal of Geosciences", "url": "https://doi.org/10.1007/s00015-008-1283-z", "kind": "research paper"},
+    "ballian2022": {"cite": "Ballian and others, 2022, EGU General Assembly", "url": "https://doi.org/10.5194/egusphere-egu22-2346", "kind": "conference summary"}
   },
   "claims": {
     "pangaea-forms": {
-      "title": "Pangaea comes together", "when": "About 320 million years ago",
+      "title": "Pangaea comes together",
+      "when": "About 320 million years ago",
       "text": "The drifting continents had joined into one supercontinent, Pangaea. Parts of what is now China were still separate in this reconstruction.",
-      "confidence": "approximate", "reason": "The joining took tens of millions of years, so one date is a simplification.",
-      "evidence": [{ "source": "muller2022", "quote": "until 320 Ma when Pangea is assembled" }]
+      "confidence": "approximate",
+      "reason": "The joining took tens of millions of years, so one date is a simplification.",
+      "evidence": [
+        {"source": "muller2022", "quote": "until 320 Ma when Pangea is assembled"}
+      ]
     },
     "pangaea-fit": {
-      "title": "How the pieces fitted is argued over", "when": "299 to 252 million years ago",
+      "title": "How the pieces fitted is argued over",
+      "when": "299 to 252 million years ago",
       "text": "This map shows one arrangement. Some geologists think the southern continents first sat in a different place against the northern ones (\"Pangaea B\"), then slid into the arrangement shown here during the Permian.",
-      "confidence": "debated", "reason": "Magnetic measurements from rocks are read in different ways.",
+      "confidence": "debated",
+      "reason": "Magnetic measurements from rocks are read in different ways.",
       "evidence": [
-        { "source": "aubele2012", "quote": "is one of the prerequisites for the controversial Pangea B to A transition" },
-        { "source": "aubele2012", "quote": "These results suggest a wrench faulting event associated with intra-Pangea crustal instability and transformation during the Permian." }
+        {"source": "aubele2012", "quote": "is one of the prerequisites for the controversial Pangea B to A transition"},
+        {"source": "aubele2012", "quote": "These results suggest a wrench faulting event associated with intra-Pangea crustal instability and transformation during the Permian."}
       ]
     },
     "pangaea-splits": {
-      "title": "Pangaea starts to split", "when": "About 225 to 200 million years ago",
+      "title": "Pangaea starts to split",
+      "when": "About 225 to 200 million years ago",
       "text": "Rifts opened between the northern and southern halves. The gap between North America and Africa grew into the first part of the Atlantic Ocean.",
-      "confidence": "approximate", "reason": "Rifting began long before ocean opened, so sources give a range.",
-      "evidence": [{ "source": "usgs-historical", "quote": "the supercontinent Pangaea began to break up about 225-200 million years ago, eventually fragmenting into the continents as we know them today" }]
+      "confidence": "approximate",
+      "reason": "Rifting began long before ocean opened, so sources give a range.",
+      "evidence": [
+        {"source": "usgs-historical", "quote": "the supercontinent Pangaea began to break up about 225-200 million years ago, eventually fragmenting into the continents as we know them today"}
+      ]
     },
     "south-atlantic": {
-      "title": "South America leaves Africa", "when": "Final split 113 to 103 million years ago",
+      "title": "South America leaves Africa",
+      "when": "Final split 113 to 103 million years ago",
       "text": "Slow stretching began about 140 million years ago. The two continents then came apart in stages, and the last connection broke near today's Ghana and Brazil.",
-      "confidence": "well supported", "reason": "Matching coasts, rift basins and seafloor records agree on the order of events. Exact dates depend on the model.",
-      "evidence": [{ "source": "heine2013", "quote": "Final break-up between South America and Africa occurred in the conjugate Santos–Benguela margin segment at around 113 Ma and in the equatorial Atlantic domain between the Ghanaian Ridge and the Piauí-Ceará margin at 103 Ma" }]
+      "confidence": "well supported",
+      "reason": "Matching coasts, rift basins and seafloor records agree on the order of events. Exact dates depend on the model.",
+      "evidence": [
+        {"source": "heine2013", "quote": "Final break-up between South America and Africa occurred in the conjugate Santos–Benguela margin segment at around 113 Ma and in the equatorial Atlantic domain between the Ghanaian Ridge and the Piauí-Ceará margin at 103 Ma"}
+      ]
     },
     "gondwana-forms": {
-      "title": "Gondwana comes together", "when": "About 650 to 530 million years ago",
+      "title": "Gondwana comes together",
+      "when": "About 650 to 530 million years ago",
       "text": "South America, Africa, India, Australia and Antarctica joined into one southern continent. Sources differ on when this finished.",
-      "confidence": "debated", "reason": "One study places the joining at 650 to 600 million years ago. Rocks from South China suggest it was still going on about 533 million years ago.",
+      "confidence": "debated",
+      "reason": "One study places the joining at 650 to 600 million years ago. Rocks from South China suggest it was still going on about 533 million years ago.",
       "evidence": [
-        { "source": "muller2022", "quote": "the assembly of Gondwana (650–600 Ma)" },
-        { "source": "li2017", "quote": "Metamorphic zircon from a hornblendite in the South China Block (SCB) yield U-Pb age of 533 ± 7 Ma" }
+        {"source": "muller2022", "quote": "the assembly of Gondwana (650–600 Ma)"},
+        {"source": "li2017", "quote": "Metamorphic zircon from a hornblendite in the South China Block (SCB) yield U-Pb age of 533 ± 7 Ma"}
       ]
     },
     "gondwana-splits": {
-      "title": "Gondwana starts to break", "when": "About 180 million years ago",
+      "title": "Gondwana starts to break",
+      "when": "About 180 million years ago",
       "text": "The eastern half (India, Madagascar, Australia and Antarctica) began to pull away from the western half (Africa and South America).",
-      "confidence": "approximate", "reason": "This date comes from a news article quoting a geologist, not directly from a research paper.",
-      "evidence": [{ "source": "livescience2023", "quote": "Gondwana began splintering about 180 million years ago, Collins said" }]
+      "confidence": "approximate",
+      "reason": "This date comes from a news article quoting a geologist, not directly from a research paper.",
+      "evidence": [
+        {"source": "livescience2023", "quote": "Gondwana began splintering about 180 million years ago, Collins said"}
+      ]
     },
     "india-leaves": {
-      "title": "India breaks from Australia and Antarctica", "when": "About 136 to 126 million years ago",
+      "title": "India breaks from Australia and Antarctica",
+      "when": "About 136 to 126 million years ago",
       "text": "The split opened like a zip, from north to south. It began off north-west Australia and reached the southern tip of India about 10 million years later.",
-      "confidence": "well supported", "reason": "Dated from magnetic stripes in the seafloor. The exact years depend on the model.",
-      "evidence": [{ "source": "gibbons2013", "quote": "starting at ~136 Ma northwest of Australia, and reached the southern tip of India at ~126 Ma" }]
+      "confidence": "well supported",
+      "reason": "Dated from magnetic stripes in the seafloor. The exact years depend on the model.",
+      "evidence": [
+        {"source": "gibbons2013", "quote": "starting at ~136 Ma northwest of Australia, and reached the southern tip of India at ~126 Ma"}
+      ]
     },
     "madagascar": {
-      "title": "India leaves Madagascar behind", "when": "About 94 to 84 million years ago",
+      "title": "India leaves Madagascar behind",
+      "when": "About 94 to 84 million years ago",
       "text": "India and Madagascar had been side by side. Huge lava flows dated to about 88 million years ago mark the split.",
-      "confidence": "well supported", "reason": "Lava dates and the seafloor model agree.",
+      "confidence": "well supported",
+      "reason": "Lava dates and the seafloor model agree.",
       "evidence": [
-        { "source": "gibbons2013", "quote": "suggests that seafloor spreading between them progressed from south to north from 94 to 84 Ma" },
-        { "source": "storey1995", "quote": "(mean age = 87.6 +/- 0.6 million years ago)" }
+        {"source": "gibbons2013", "quote": "suggests that seafloor spreading between them progressed from south to north from 94 to 84 Ma"},
+        {"source": "storey1995", "quote": "(mean age = 87.6 +/- 0.6 million years ago)"}
       ]
     },
     "india-crossing": {
-      "title": "India crosses the ocean", "when": "About 80 million years ago",
+      "title": "India crosses the ocean",
+      "when": "About 80 million years ago",
       "text": "India was an island continent far south of Asia. The Tethys Ocean lay between them and was closing.",
-      "confidence": "approximate", "reason": "Rounded figures from a guide for the public. The two models on this globe also place India differently.",
-      "evidence": [{ "source": "usgs-himalaya", "quote": "About 80 million years ago, India was located roughly 6,400 km south of the Asian continent, moving northward at a rate of about 9 m a century" }]
+      "confidence": "approximate",
+      "reason": "Rounded figures from a guide for the public. The three maps on this globe also place India differently.",
+      "evidence": [
+        {"source": "usgs-himalaya", "quote": "About 80 million years ago, India was located roughly 6,400 km south of the Asian continent, moving northward at a rate of about 9 m a century"}
+      ]
     },
     "india-sprint": {
-      "title": "India at high speed", "when": "About 50 million years ago",
+      "title": "India at high speed",
+      "when": "About 50 million years ago",
       "text": "India was moving north at around 15 centimetres a year, close to the fastest speed known for a plate.",
-      "confidence": "approximate", "reason": "The speed comes from seafloor records and varies between studies.",
-      "evidence": [{ "source": "sydney2015", "quote": "50 million years ago, India was travelling northwards at speeds of some 15 centimetres a year" }]
+      "confidence": "approximate",
+      "reason": "The speed comes from seafloor records and varies between studies.",
+      "evidence": [
+        {"source": "sydney2015", "quote": "50 million years ago, India was travelling northwards at speeds of some 15 centimetres a year"}
+      ]
     },
     "india-collides": {
-      "title": "India meets Asia", "when": "Between 59 and 34 million years ago",
-      "text": "The collision began to raise the Himalayas. Its date has long been argued over: 47 million years ago in one study, 40 to 50 in another source. A third view has two collisions, with the main one only 25 to 20 million years ago. The map still shows a gap because it draws only today's India: the northern edge that hit first has since been crumpled or pushed under Asia.",
-      "confidence": "debated", "reason": "Seafloor, rock and magnetic evidence give different answers.",
+      "title": "India meets Asia",
+      "when": "Between 59 and 34 million years ago",
+      "text": "The collision began to raise the Himalayas. Its date is argued over: 47 million years ago in one study, 40 to 50 in another source. A third view has two collisions, the main one only 25 to 20 million years ago.",
+      "confidence": "debated",
+      "reason": "Seafloor, rock and magnetic evidence give different answers. The plain-outline maps still show a gap at this date because they draw only today’s India. Its northern edge, which hit first, has been crumpled or pushed under Asia.",
       "evidence": [
-        { "source": "sydney2015", "quote": "with age-estimates ranging from at least 59 to 34 million years ago" },
-        { "source": "usgs-himalaya", "quote": "This immense mountain range began to form between 40 and 50 million years ago" },
-        { "source": "vanhinsbergen2012", "quote": "can be explained by subduction of highly extended continental and oceanic Indian lithosphere within the Himalaya between approximately 50 and 25 Ma" },
-        { "source": "vanhinsbergen2012", "quote": "collision with thicker and contiguous Indian continental lithosphere occurred around 25-20 Ma" }
+        {"source": "sydney2015", "quote": "with age-estimates ranging from at least 59 to 34 million years ago"},
+        {"source": "usgs-himalaya", "quote": "This immense mountain range began to form between 40 and 50 million years ago"},
+        {"source": "vanhinsbergen2012", "quote": "can be explained by subduction of highly extended continental and oceanic Indian lithosphere within the Himalaya between approximately 50 and 25 Ma"},
+        {"source": "vanhinsbergen2012", "quote": "collision with thicker and contiguous Indian continental lithosphere occurred around 25-20 Ma"}
       ]
     },
     "antarctica-alone": {
-      "title": "Antarctica is left alone", "when": "About 33.5 million years ago",
+      "title": "Antarctica is left alone",
+      "when": "About 33.5 million years ago",
       "text": "Australia had been moving north since the time of the dinosaurs. When the last ridge near Tasmania separated, deep water could flow between the two continents.",
-      "confidence": "well supported", "reason": "Based on cores drilled from the seabed near Tasmania.",
+      "confidence": "well supported",
+      "reason": "Based on cores drilled from the seabed near Tasmania.",
       "evidence": [
-        { "source": "exon2004", "quote": "The southwestern South Tasman Rise finally separated from Antarctica at the time of the Eocene/Oligocene boundary (~33.5 Ma)" },
-        { "source": "exon2004", "quote": "During the Late Cretaceous, northward movement of Australia away from Antarctica commenced" }
+        {"source": "exon2004", "quote": "The southwestern South Tasman Rise finally separated from Antarctica at the time of the Eocene/Oligocene boundary (~33.5 Ma)"},
+        {"source": "exon2004", "quote": "During the Late Cretaceous, northward movement of Australia away from Antarctica commenced"}
       ]
     },
     "low-sea": {
-      "title": "The sea is at its lowest", "when": "From about 26,000 years ago",
+      "title": "The sea is at its lowest",
+      "when": "From about 26,000 years ago",
       "text": "Ice sheets on land held so much water that the sea was over 130 metres lower. This map shows the exposed land but not the ice.",
-      "confidence": "well supported", "reason": "Many records agree on a very low sea at this time. The exact depth varies from place to place.",
-      "evidence": [{ "source": "degroeve2022", "quote": "sea levels were >130 m lower than at present, resulting in seaward-shifted coastlines and shallow shelf seas" }]
+      "confidence": "well supported",
+      "reason": "Many records agree on a very low sea at this time. The exact depth varies from place to place.",
+      "evidence": [
+        {"source": "degroeve2022", "quote": "sea levels were >130 m lower than at present, resulting in seaward-shifted coastlines and shallow shelf seas"}
+      ]
     },
     "bass": {
-      "title": "Tasmania is cut off", "when": "About 14,500 to 12,000 years ago", "bridge": "bass",
+      "title": "Tasmania is cut off",
+      "when": "About 14,500 to 12,000 years ago",
+      "bridge": "bass",
       "text": "People could once walk from mainland Australia to Tasmania. This map's data last joins them 14,500 years ago. A study that also draws on Tasmanian Aboriginal oral traditions puts the final flooding at about 12,000.",
-      "confidence": "debated", "reason": "Small differences in seabed depth and land movement shift the date by thousands of years.",
-      "evidence": [{ "source": "hamacher2023", "quote": "we estimate the Bassian Land Bridge was finally submerged approximately 12,000 years ago" }]
+      "confidence": "debated",
+      "reason": "Small differences in seabed depth and land movement shift the date by thousands of years.",
+      "evidence": [
+        {"source": "hamacher2023", "quote": "we estimate the Bassian Land Bridge was finally submerged approximately 12,000 years ago"}
+      ]
     },
     "sunda": {
-      "title": "South-east Asia becomes islands", "when": "About 13,500 years ago", "bridge": "sunda",
+      "title": "South-east Asia becomes islands",
+      "when": "About 13,500 years ago",
+      "bridge": "sunda",
       "text": "The Malay Peninsula, Sumatra, Borneo and Java were one landmass, often called Sundaland. In this data, the last land link between the peninsula and Java goes at this time.",
-      "confidence": "approximate", "reason": "Our own calculation from the coastline data, which moves in 500-year steps and cells a few kilometres wide.",
-      "evidence": [{ "source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)" }]
+      "confidence": "approximate",
+      "reason": "Our own calculation from the coastline data, which moves in 500-year steps and cells a few kilometres wide.",
+      "evidence": [
+        {"source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)"}
+      ]
     },
     "bering": {
-      "title": "The Bering land bridge floods", "when": "About 11,500 years ago", "bridge": "bering",
+      "title": "The Bering land bridge floods",
+      "when": "About 11,500 years ago",
+      "bridge": "bering",
       "text": "Dry land joined Siberia and Alaska. One study finds that the bridge appeared only about 35,700 years ago, before this map starts. In this data it was last joined 11,500 years ago.",
-      "confidence": "approximate", "reason": "The flooding date is our own calculation from the coastline data. The opening date comes from one study of Arctic seabed mud.",
+      "confidence": "approximate",
+      "reason": "The flooding date is our own calculation from the coastline data. The opening date comes from one study of Arctic seabed mud.",
       "evidence": [
-        { "source": "nsf2023", "quote": "Bering Land Bridge was flooded until 35,700 years ago" },
-        { "source": "degroeve2022", "quote": "with emerging land bridges leading to the isolation of marine biota and the connection of land-bridge islands to the continents" }
+        {"source": "nsf2023", "quote": "Bering Land Bridge was flooded until 35,700 years ago"},
+        {"source": "degroeve2022", "quote": "with emerging land bridges leading to the isolation of marine biota and the connection of land-bridge islands to the continents"}
       ]
     },
     "doggerland": {
-      "title": "Britain becomes an island", "when": "About 10,000 years ago", "bridge": "doggerland",
+      "title": "Britain becomes an island",
+      "when": "About 10,000 years ago",
+      "bridge": "doggerland",
       "text": "Doggerland, a land where people lived, joined Britain to Europe. In this data the last link goes about 10,000 years ago. A tsunami hit what remained about 8,150 years ago, and how much damage it did is still discussed.",
-      "confidence": "approximate", "reason": "The date the link broke is our own calculation from the coastline data.",
+      "confidence": "approximate",
+      "reason": "The date the link broke is our own calculation from the coastline data.",
       "evidence": [
-        { "source": "walker2020", "quote": "Around 8150 BP, the Storegga tsunami struck North-west Europe" },
-        { "source": "walker2020", "quote": "the now submerged Mesolithic North Sea landscape" }
+        {"source": "walker2020", "quote": "Around 8150 BP, the Storegga tsunami struck North-west Europe"},
+        {"source": "walker2020", "quote": "the now submerged Mesolithic North Sea landscape"}
       ]
     },
     "torres": {
-      "title": "New Guinea and Australia separate", "when": "About 10,000 years ago", "bridge": "torres",
+      "title": "New Guinea and Australia separate",
+      "when": "About 10,000 years ago",
+      "bridge": "torres",
       "text": "Australia, New Guinea and Tasmania formed one continent, often called Sahul. In this data the last link to New Guinea, across Torres Strait, goes about 10,000 years ago.",
-      "confidence": "approximate", "reason": "Our own calculation from the coastline data. The strait is shallow, so small errors matter.",
-      "evidence": [{ "source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)" }]
+      "confidence": "approximate",
+      "reason": "Our own calculation from the coastline data. The strait is shallow, so small errors matter.",
+      "evidence": [
+        {"source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)"}
+      ]
     },
     "palk": {
-      "title": "Sri Lanka becomes an island", "when": "About 9,500 years ago", "bridge": "palk",
+      "title": "Sri Lanka becomes an island",
+      "when": "About 9,500 years ago",
+      "bridge": "palk",
       "text": "India and Sri Lanka were joined across the shallow Palk Strait. In this data the last link goes about 9,500 years ago.",
-      "confidence": "approximate", "reason": "Our own calculation from the coastline data. The strait is shallow, so small errors matter.",
-      "evidence": [{ "source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)" }]
+      "confidence": "approximate",
+      "reason": "Our own calculation from the coastline data. The strait is shallow, so small errors matter.",
+      "evidence": [
+        {"source": "degroeve2022", "quote": "correspond to the most recent coastline position (in steps of 0.5 kyr)"}
+      ]
+    },
+    "pangaea-mountains": {
+      "title": "Mountains cross Pangaea",
+      "when": "About 300 million years ago",
+      "text": "Where north and south met, the land crumpled into a long mountain chain. The Appalachians are a worn-down piece of it, once probably as high as the Himalayas or Alps. The Urals also date from the joining of Pangaea.",
+      "confidence": "approximate",
+      "reason": "Rocks show that the mountains were there. Their height is an estimate, because the peaks have worn away.",
+      "evidence": [
+        {"source": "nps-ranges", "quote": "The Appalachian Mountains formed during a collision of continents 500 to 300 million years ago. In their prime they probably had peaks as high as those in the modern zone of continental collision stretching from the Himalayas in Asia to the Alps in Europe."},
+        {"source": "queiroga2016", "quote": "The Uralide Orogen is one of the main Paleozoic belts formed during the assembly of Pangea."}
+      ]
+    },
+    "seaway": {
+      "title": "A sea splits North America",
+      "when": "From about 100 million years ago",
+      "text": "A shallow sea reached from today’s Gulf of Mexico to the Arctic Ocean, with dinosaurs on its shores. Later in the Cretaceous it left North America as two separate lands.",
+      "confidence": "well supported",
+      "reason": "Sea and shore fossils in the Rocky Mountains record it. Its exact shape at each date is an estimate.",
+      "evidence": [
+        {"source": "nps-rocky", "quote": "approximately 100 million years ago, dinosaurs roamed the shoreline of a shallow sea which extended from the Gulf of America to the Arctic Ocean"},
+        {"source": "maidment2021", "quote": "During the Late Cretaceous, North America was divided into two landmasses, Laramidia and Appalachia."}
+      ]
+    },
+    "deccan": {
+      "title": "Lava floods western India",
+      "when": "About 66 million years ago",
+      "text": "The Deccan Traps poured out over a million cubic kilometres of lava as India crossed the ocean. How much this helped to kill the dinosaurs, next to an asteroid impact in Mexico, is still argued over.",
+      "confidence": "well supported",
+      "reason": "Crystals in the rock date the lava precisely: it began about 250,000 years before the extinction. Its part in the extinction is the uncertain point.",
+      "evidence": [
+        {"source": "schoene2015", "quote": "the main phase of eruptions initiated ~250,000 years before the Cretaceous-Paleogene boundary and that >1.1 million cubic kilometers of basalt erupted in ~750,000 years"},
+        {"source": "schoene2015", "quote": "are two proposed causes of the end-Cretaceous mass extinction"}
+      ]
+    },
+    "tibet": {
+      "title": "Was Tibet already high?",
+      "when": "About 56 million years ago",
+      "text": "Fossil leaves suggest part of Tibet stood about 4 kilometres high when the Himalayas were only about 1 kilometre. Others say it was not a flat plateau yet, but high ground around a deep valley.",
+      "confidence": "debated",
+      "reason": "Old heights are worked out from leaves, rock chemistry and models, and these are read in different ways. One review says most of the high ground was built before India arrived.",
+      "evidence": [
+        {"source": "ding2017", "quote": "The proto-Himalaya grew slowly against a high (∼4 km) proto–Tibetan Plateau from ∼1 km in the late Paleocene"},
+        {"source": "spicer2020", "quote": "A notable feature overlooked in previous models of plateau formation was the persistence through much of the Cenozoic of a wide east-west orientated deep central valley"},
+        {"source": "spicer2020", "quote": "generating complex relief before the arrival of India"}
+      ]
+    },
+    "himalaya-high": {
+      "title": "The Himalayas stand tall",
+      "when": "By about 15 million years ago",
+      "text": "Fossil leaves suggest the mountains grew from about 2.3 kilometres high at the start of the Miocene, 23 million years ago, to at least 5.5 kilometres by 15 million years ago.",
+      "confidence": "approximate",
+      "reason": "The heights come from fossil leaves at a few places, so other parts of the range may differ.",
+      "evidence": [
+        {"source": "ding2017", "quote": "to ∼2.3 km at the beginning of the Miocene, and achieved at least ∼5.5 km by ca. 15 Ma"}
+      ]
+    },
+    "everest": {
+      "title": "Seabed on top of the world",
+      "when": "Today",
+      "text": "The summit of Everest is limestone with pieces of trilobites and other sea animals, more than 440 million years old. The collision with Asia lifted this old seabed. The Himalayas still rise more than 1 centimetre a year.",
+      "confidence": "well supported",
+      "reason": "Rock collected at the summit contains the fossils. The rate of rise is a rounded figure from a public guide.",
+      "evidence": [
+        {"source": "sakai2005", "quote": "Newly discovered peloidal limestone from the summit of Mount Qomolangma (Mount Everest) contains skeletal fragments of trilobites, ostracods and crinoids."},
+        {"source": "sakai2005", "quote": "strongly fractured Ordovician limestone"},
+        {"source": "usgs-himalaya", "quote": "The Himalayas continue to rise more than 1 cm a year"}
+      ]
+    },
+    "andes": {
+      "title": "The Andes begin to rise",
+      "when": "From about 70 million years ago",
+      "text": "The longest mountain range on land did not rise all at once: different parts went up at different times over tens of millions of years. This map shows high ground there even earlier.",
+      "confidence": "approximate",
+      "reason": "Heights are pieced together from many studies of 36 separate areas, and the map comes from a different team.",
+      "evidence": [
+        {"source": "boschman2021", "quote": "Mountain building in the Andes, the longest continental mountain range on Earth, started in the Late Cretaceous but was highly diachronous."},
+        {"source": "boschman2021", "quote": "uplift started in the Late Cretaceous (~70 Ma) in the Western and Central Cordilleras of Ecuador"}
+      ]
+    },
+    "rockies": {
+      "title": "The Rocky Mountains rise",
+      "when": "About 75 to 35 million years ago",
+      "text": "Giant blocks of old, hard rock, covered by younger layers, broke and were pushed up.",
+      "confidence": "approximate",
+      "reason": "The two sources put the start about 5 million years apart.",
+      "evidence": [
+        {"source": "bird1998", "quote": "The Laramide orogeny occurred during 75–35 Ma"},
+        {"source": "nps-rocky", "quote": "Almost 70 million years ago, the Rocky Mountain uplift began. Giant blocks of ancient crystalline rock, overlain by younger sedimentary rock, broke and were thrust upward."}
+      ]
+    },
+    "alps": {
+      "title": "The Alps pile up",
+      "when": "From about 50 million years ago",
+      "text": "Africa closed in on Europe, squeezed out the sea between them and stacked its rocks into the Alps. Parts of the range may have stood higher than 4 kilometres by about 15 million years ago.",
+      "confidence": "approximate",
+      "reason": "The height comes from rock chemistry. The same authors say little is known about how high the Alps stood in the past.",
+      "evidence": [
+        {"source": "hsu1978", "quote": "The closing of the gap between Africa and Europe led to the Alpine orogeny and the elimination of much of the Tethys."},
+        {"source": "steck2008", "quote": "NW-directed nappe emplacement, starting in the Early Eocene (~50 Ma)"},
+        {"source": "ballian2022", "quote": "elevations locally exceeding 4 km during the Mid-Miocene"}
+      ]
     }
   },
   "sections": [
-    { "id": "pangaea", "intro": "Nearly all land was once joined. Drag the time column to pull it apart.",
-      "unit": "Ma", "oldest": 340, "start": 250, "view": [5, 20, 1], "highlight": ["north-america", "south-america", "eurasia", "india", "africa", "australia", "antarctica"],
+    {
+      "id": "pangaea",
+      "intro": "Nearly all land was once joined. Press Play, or drag the timeline, to pull it apart.",
+      "unit": "Ma",
+      "oldest": 340,
+      "start": 250,
+      "view": [0, -5, 1],
+      "highlight": ["north-america", "south-america", "eurasia", "india", "africa", "australia", "antarctica"],
       "stops": [
-        { "claim": "pangaea-forms", "t": 320, "view": [-10, 15, 1] },
-        { "claim": "pangaea-fit", "t": 275, "view": [5, 10, 1] },
-        { "claim": "pangaea-splits", "t": 200, "view": [15, -5, 0.9] },
-        { "claim": "south-atlantic", "t": 103, "view": [-5, -15, 0.8] }
-      ] },
-    { "id": "gondwana", "intro": "The southern continent that held India, Africa, South America, Australia and Antarctica.",
-      "unit": "Ma", "oldest": 600, "start": 200, "view": [-45, 30, 1], "highlight": ["south-america", "india", "africa", "australia", "antarctica"],
+        {"claim": "pangaea-forms", "t": 320, "view": [-10, -10, 1]},
+        {"claim": "pangaea-mountains", "t": 300, "view": [0, -20, 0.62]},
+        {"claim": "pangaea-fit", "t": 275, "view": [0, -5, 1]},
+        {"claim": "pangaea-splits", "t": 200, "view": [15, -15, 0.8]},
+        {"claim": "south-atlantic", "t": 103, "view": [-5, -8, 0.75], "on": [701, 701]},
+        {"claim": "seaway", "t": 90, "view": [45, -98, 0.55], "on": [101, 101]}
+      ]
+    },
+    {
+      "id": "gondwana",
+      "intro": "The southern continent that held India, Africa, South America, Australia and Antarctica.",
+      "unit": "Ma",
+      "oldest": 540,
+      "start": 200,
+      "view": [-35, 5, 1],
+      "highlight": ["south-america", "india", "africa", "australia", "antarctica"],
       "stops": [
-        { "claim": "gondwana-forms", "t": 530, "view": [-30, 0, 1] },
-        { "claim": "gondwana-splits", "t": 180, "view": [-45, 30, 0.9] },
-        { "claim": "india-leaves", "t": 126, "view": [-50, 70, 0.8] },
-        { "claim": "south-atlantic", "t": 103, "view": [-10, -15, 0.85] },
-        { "claim": "madagascar", "t": 84, "view": [-30, 50, 0.75] },
-        { "claim": "antarctica-alone", "t": 33.5, "view": [-55, 135, 0.85] }
-      ] },
-    { "id": "india", "intro": "India broke away from the far south, crossed an ocean and ran into Asia.",
-      "unit": "Ma", "oldest": 200, "start": 120, "view": [-12, 65, 1], "highlight": ["india"],
+        {"claim": "gondwana-forms", "t": 530, "view": [-15, 45, 1], "on": [701, 701]},
+        {"claim": "gondwana-splits", "t": 180, "view": [-38, 10, 0.9]},
+        {"claim": "india-leaves", "t": 126, "view": [5, 88, 0.75], "on": [501, 501]},
+        {"claim": "south-atlantic", "t": 103, "view": [-5, -8, 0.75], "on": [701, 701]},
+        {"claim": "madagascar", "t": 84, "view": [8, 70, 0.6], "on": [501, 501]},
+        {"claim": "antarctica-alone", "t": 33.5, "view": [-48, 146, 0.7], "on": [801, 801]}
+      ]
+    },
+    {
+      "id": "india",
+      "intro": "India broke away from the far south, crossed an ocean and ran into Asia.",
+      "unit": "Ma",
+      "oldest": 200,
+      "start": 120,
+      "view": [-8, 62, 1],
+      "mark": 501,
+      "highlight": ["india"],
       "stops": [
-        { "claim": "india-leaves", "t": 126, "view": [-45, 65, 0.85] },
-        { "claim": "madagascar", "t": 84, "view": [-25, 55, 0.85] },
-        { "claim": "india-crossing", "t": 80, "view": [-5, 65, 0.95] },
-        { "claim": "india-sprint", "t": 50, "view": [8, 72, 0.85] },
-        { "claim": "india-collides", "t": 47, "view": [18, 78, 0.75] }
-      ] },
-    { "id": "coastlines", "intro": "Watch the sea rise after the last ice age. Orange land is under water today.",
-      "unit": "ka", "oldest": 26, "start": 20, "view": [5, 115, 1], "highlight": [],
+        {"claim": "india-leaves", "t": 126, "view": [5, 88, 0.75], "on": [501, 501]},
+        {"claim": "madagascar", "t": 84, "view": [10, 70, 0.6], "on": [501, 501]},
+        {"claim": "india-crossing", "t": 80, "view": [30, 78, 0.9], "on": [501, 501]},
+        {"claim": "deccan", "t": 66, "view": [19, 76, 0.5], "on": [501, 501]},
+        {"claim": "tibet", "t": 56, "view": [33, 86, 0.5], "on": [501, 501]},
+        {"claim": "india-sprint", "t": 50, "view": [28, 78, 0.7], "on": [501, 501]},
+        {"claim": "india-collides", "t": 45, "view": [28, 80, 0.45], "on": [501, 501]},
+        {"claim": "himalaya-high", "t": 15, "view": [29, 83, 0.36], "on": [501, 501]},
+        {"claim": "everest", "t": 0, "view": [28, 86.5, 0.3], "on": [501, 501]}
+      ]
+    },
+    {
+      "id": "mountains",
+      "intro": "Mountains rise where plates collide.",
+      "unit": "Ma",
+      "oldest": 340,
+      "start": 0,
+      "view": [28, 86.5, 0.3],
+      "on": [501, 501],
+      "wide": [0, -5, 1],
+      "highlight": ["north-america", "south-america", "eurasia", "india", "africa", "australia", "antarctica"],
       "stops": [
-        { "claim": "low-sea", "t": 26, "view": [5, 115, 1] },
-        { "claim": "bass", "t": 14.5, "view": [-38, 145, 0.27] },
-        { "claim": "sunda", "t": 13.5, "view": [0, 108, 0.45] },
-        { "claim": "bering", "t": 11.5, "view": [64, -170, 0.45] },
-        { "claim": "doggerland", "t": 10, "view": [53.5, 3, 0.24] },
-        { "claim": "torres", "t": 10, "view": [-10, 141, 0.3] },
-        { "claim": "palk", "t": 9.5, "view": [9.5, 80, 0.17] }
-      ] }
+        {"claim": "pangaea-mountains", "t": 300, "view": [0, -20, 0.62]},
+        {"claim": "andes", "t": 70, "view": [-18, -66, 0.6], "on": [201, 201]},
+        {"claim": "rockies", "t": 60, "view": [42, -106, 0.5], "on": [101, 101]},
+        {"claim": "india-collides", "t": 45, "view": [28, 80, 0.45], "on": [501, 501]},
+        {"claim": "alps", "t": 15, "view": [45, 11, 0.3], "on": [301, 301]},
+        {"claim": "himalaya-high", "t": 15, "view": [29, 83, 0.36], "on": [501, 501]},
+        {"claim": "everest", "t": 0, "view": [28, 86.5, 0.3], "on": [501, 501]}
+      ]
+    },
+    {
+      "id": "coastlines",
+      "intro": "Watch the sea rise after the last ice age. Orange land is under water today.",
+      "unit": "ka",
+      "oldest": 26,
+      "start": 20,
+      "view": [5, 115, 1],
+      "highlight": [],
+      "stops": [
+        {"claim": "low-sea", "t": 26, "view": [5, 115, 1]},
+        {"claim": "bass", "t": 14.5, "view": [-38, 145, 0.27]},
+        {"claim": "sunda", "t": 13.5, "view": [0, 108, 0.45]},
+        {"claim": "bering", "t": 11.5, "view": [64, -170, 0.45]},
+        {"claim": "doggerland", "t": 10, "view": [53.5, 3, 0.24]},
+        {"claim": "torres", "t": 10, "view": [-10, 141, 0.3]},
+        {"claim": "palk", "t": 9.5, "view": [9.5, 80, 0.17]}
+      ]
+    }
   ],
   "labels": {
     "Ma": [
-      { "text": "Equator", "at": [0, 0] },
-      { "text": "North America", "plate": 101, "at": [45, -100], "group": "north-america" },
-      { "text": "South America", "plate": 201, "at": [-10, -55], "group": "south-america" },
-      { "text": "Africa", "plate": 701, "at": [-5, 23], "group": "africa" },
-      { "text": "India", "plate": 501, "at": [21, 78], "group": "india" },
-      { "text": "Australia", "plate": 801, "at": [-25, 134], "group": "australia" },
-      { "text": "Antarctica", "plate": 802, "at": [-80, 60], "group": "antarctica" },
-      { "text": "Europe", "plate": 301, "at": [54, 25], "group": "eurasia" },
-      { "text": "Siberia", "plate": 401, "at": [64, 105], "group": "eurasia" },
-      { "text": "North China", "plate": 601, "at": [38, 112], "group": "eurasia" }
+      {"text": "Everest", "kind": "peak", "path": [[0, 27.99, 86.93], [2, 27.99, 86.93]], "from": 2, "near": 0.36},
+      {"text": "Himalayas", "kind": "range", "at": [30.4, 80.2], "plate": 501, "relief": 501, "from": 50, "evidence": {"source": "usgs-himalaya", "quote": "This immense mountain range began to form between 40 and 50 million years ago"}},
+      {"text": "India", "plate": 501, "at": [21, 78], "kind": "land", "relief": 501},
+      {"text": "Africa", "plate": 701, "at": [-5, 23], "kind": "land", "relief": 701},
+      {"text": "South America", "plate": 201, "at": [-10, -55], "kind": "land", "relief": 201},
+      {"text": "North America", "plate": 101, "at": [48, -90], "kind": "land", "relief": 101},
+      {"text": "Europe", "plate": 301, "at": [54, 25], "kind": "land", "relief": 301},
+      {"text": "Siberia", "plate": 401, "at": [64, 105], "kind": "land", "relief": 401},
+      {"text": "Australia", "plate": 801, "at": [-25, 134], "kind": "land", "relief": 801},
+      {"text": "Antarctica", "plate": 802, "at": [-80, 60], "kind": "land", "relief": 802},
+      {"text": "North China", "plate": 601, "at": [38, 112], "kind": "land", "relief": 604},
+      {"text": "Tibet", "kind": "range", "at": [33.2, 88], "relief": 612, "from": 56, "evidence": {"source": "ding2017", "quote": "The proto-Himalaya grew slowly against a high (∼4 km) proto–Tibetan Plateau from ∼1 km in the late Paleocene"}},
+      {"text": "Andes", "kind": "range", "at": [-17, -68.5], "plate": 201, "relief": 201, "from": 70, "evidence": {"source": "boschman2021", "quote": "uplift started in the Late Cretaceous (~70 Ma) in the Western and Central Cordilleras of Ecuador"}},
+      {"text": "Rocky Mountains", "kind": "range", "at": [42, -109], "plate": 101, "relief": 101, "from": 70, "evidence": {"source": "nps-rocky", "quote": "Almost 70 million years ago, the Rocky Mountain uplift began."}},
+      {"text": "Alps", "kind": "range", "at": [46.5, 10], "relief": 307, "from": 50, "evidence": {"source": "steck2008", "quote": "NW-directed nappe emplacement, starting in the Early Eocene (~50 Ma)"}},
+      {"text": "Appalachians", "kind": "range", "at": [38, -80.5], "plate": 101, "relief": 101, "from": 300, "evidence": {"source": "nps-ranges", "quote": "The Appalachian Mountains formed during a collision of continents 500 to 300 million years ago."}},
+      {"text": "Urals", "kind": "range", "at": [59, 59], "plate": 301, "relief": 301, "from": 300, "evidence": {"source": "queiroga2016", "quote": "The Uralide Orogen is one of the main Paleozoic belts formed during the assembly of Pangea."}},
+      {"text": "Tethys Ocean", "kind": "sea", "path": [[60, 12, 80], [100, 8, 82], [150, 0, 80], [200, 5, 80], [225, 2, 82]], "from": 225, "to": 60, "evidence": {"source": "usgs-himalaya", "quote": "a vast ocean (called Tethys Sea) separated India from the Asian continent"}},
+      {"text": "Pacific Ocean", "kind": "sea", "path": [[0, 0, -150], [30, 0, -150]], "from": 30},
+      {"text": "Atlantic Ocean", "kind": "sea", "path": [[0, 22, -42], [30, 22, -42]], "from": 30},
+      {"text": "Indian Ocean", "kind": "sea", "path": [[0, -22, 78], [30, -22, 78]], "from": 30},
+      {"text": "Southern Ocean", "kind": "sea", "path": [[0, -58, -120], [30, -58, -120]], "from": 30},
+      {"text": "Arctic Ocean", "kind": "sea", "path": [[0, 84, -150], [30, 84, -150]], "from": 30},
+      {"text": "Karakoram", "kind": "range", "path": [[0, 35.8, 76.2], [2, 35.8, 76.2]], "from": 2, "near": 0.36},
+      {"text": "Hindu Kush", "kind": "range", "path": [[0, 35.8, 70.2], [2, 35.8, 70.2]], "from": 2, "near": 0.4},
+      {"text": "Tian Shan", "kind": "range", "path": [[0, 42.2, 79.5], [2, 42.2, 79.5]], "from": 2, "near": 0.5},
+      {"text": "Kunlun Mountains", "kind": "range", "path": [[0, 36.2, 84], [2, 36.2, 84]], "from": 2, "near": 0.36},
+      {"text": "Western Ghats", "kind": "range", "path": [[0, 14, 75], [2, 14, 75]], "from": 2, "near": 0.4},
+      {"text": "Ganges plain", "kind": "land", "path": [[0, 26.4, 81], [2, 26.4, 81]], "from": 2, "near": 0.36},
+      {"text": "Bay of Bengal", "kind": "sea", "path": [[0, 14, 88.5], [2, 14, 88.5]], "from": 2, "near": 0.55},
+      {"text": "Arabian Sea", "kind": "sea", "path": [[0, 15, 64.5], [2, 15, 64.5]], "from": 2, "near": 0.6},
+      {"text": "Zagros", "kind": "range", "path": [[0, 32.2, 50.8], [2, 32.2, 50.8]], "from": 2, "near": 0.55},
+      {"text": "Caucasus", "kind": "range", "path": [[0, 42.8, 44.5], [2, 42.8, 44.5]], "from": 2, "near": 0.5},
+      {"text": "Atlas Mountains", "kind": "range", "path": [[0, 32.2, -4.5], [2, 32.2, -4.5]], "from": 2, "near": 0.55},
+      {"text": "Pyrenees", "kind": "range", "path": [[0, 42.7, 0.8], [2, 42.7, 0.8]], "from": 2, "near": 0.4},
+      {"text": "Carpathians", "kind": "range", "path": [[0, 47.8, 24.6], [2, 47.8, 24.6]], "from": 2, "near": 0.4},
+      {"text": "Apennines", "kind": "range", "path": [[0, 42.8, 13.2], [2, 42.8, 13.2]], "from": 2, "near": 0.36},
+      {"text": "Mediterranean Sea", "kind": "sea", "path": [[0, 34.8, 18.5], [2, 34.8, 18.5]], "from": 2, "near": 0.55},
+      {"text": "Altiplano", "kind": "land", "path": [[0, -19, -67.4], [2, -19, -67.4]], "from": 2, "near": 0.3},
+      {"text": "Aconcagua", "kind": "peak", "path": [[0, -32.65, -70.01], [2, -32.65, -70.01]], "from": 2, "near": 0.45},
+      {"text": "Amazon basin", "kind": "land", "path": [[0, -4.5, -62], [2, -4.5, -62]], "from": 2, "near": 0.6},
+      {"text": "Great Plains", "kind": "land", "path": [[0, 42, -100.8], [2, 42, -100.8]], "from": 2, "near": 0.42},
+      {"text": "Alaska Range", "kind": "range", "path": [[0, 63.2, -150.5], [2, 63.2, -150.5]], "from": 2, "near": 0.5},
+      {"text": "Ethiopian Highlands", "kind": "range", "path": [[0, 9.5, 38.8], [2, 9.5, 38.8]], "from": 2, "near": 0.6},
+      {"text": "Kilimanjaro", "kind": "peak", "path": [[0, -3.07, 37.35], [2, -3.07, 37.35]], "from": 2, "near": 0.5},
+      {"text": "Drakensberg", "kind": "range", "path": [[0, -29.2, 29.2], [2, -29.2, 29.2]], "from": 2, "near": 0.5},
+      {"text": "Great Dividing Range", "kind": "range", "path": [[0, -31, 150.5], [2, -31, 150.5]], "from": 2, "near": 0.55},
+      {"text": "Southern Alps", "kind": "range", "path": [[0, -43.6, 170.2], [2, -43.6, 170.2]], "from": 2, "near": 0.5},
+      {"text": "New Guinea Highlands", "kind": "range", "path": [[0, -5.6, 143.4], [2, -5.6, 143.4]], "from": 2, "near": 0.5},
+      {"text": "Mont Blanc", "kind": "peak", "path": [[0, 45.83, 6.86], [2, 45.83, 6.86]], "from": 2, "near": 0.25},
+      {"text": "Equator", "kind": "line"}
     ],
     "ka": [
-      { "text": "Equator", "at": [0, 0] }, { "text": "Beringia", "at": [62, -172] }, { "text": "Doggerland", "at": [54.5, 3] }, { "text": "Sundaland", "at": [2, 107] },
-      { "text": "Sahul", "at": [-11, 137] }, { "text": "India", "at": [22, 78] }, { "text": "Australia", "at": [-25, 134] },
-      { "text": "Africa", "at": [5, 22] }, { "text": "Europe", "at": [49, 18] }, { "text": "North America", "at": [45, -100] }, { "text": "South America", "at": [-10, -55] },
-      { "text": "Tasmania", "at": [-42, 146.6] }, { "text": "Sri Lanka", "at": [7.6, 80.7] }, { "text": "New Guinea", "at": [-5.5, 142] }, { "text": "Britain", "at": [52.8, -1.6] },
-      { "text": "Siberia", "at": [65, 130] }, { "text": "Alaska", "at": [65, -152] }, { "text": "Borneo", "at": [1, 114] }, { "text": "Java", "at": [-7.4, 110] }
+      {"text": "Everest", "kind": "peak", "at": [27.99, 86.93], "near": 0.36},
+      {"text": "Beringia", "at": [62, -172], "kind": "land"},
+      {"text": "Doggerland", "at": [54.5, 3], "kind": "land"},
+      {"text": "Sundaland", "at": [2, 107], "kind": "land"},
+      {"text": "Sahul", "at": [-11, 137], "kind": "land"},
+      {"text": "India", "at": [22, 78], "kind": "land"},
+      {"text": "Australia", "at": [-25, 134], "kind": "land"},
+      {"text": "Africa", "at": [5, 22], "kind": "land"},
+      {"text": "Europe", "at": [49, 18], "kind": "land"},
+      {"text": "North America", "at": [45, -100], "kind": "land"},
+      {"text": "South America", "at": [-10, -55], "kind": "land"},
+      {"text": "Tasmania", "at": [-42, 146.6], "kind": "land"},
+      {"text": "Sri Lanka", "at": [7.6, 80.7], "kind": "land"},
+      {"text": "New Guinea", "at": [-5.5, 142], "kind": "land"},
+      {"text": "Britain", "at": [52.8, -1.6], "kind": "land"},
+      {"text": "Siberia", "at": [65, 130], "kind": "land"},
+      {"text": "Alaska", "at": [65, -152], "kind": "land"},
+      {"text": "Borneo", "at": [1, 114], "kind": "land"},
+      {"text": "Java", "at": [-7.4, 110], "kind": "land"},
+      {"text": "Himalayas", "kind": "range", "at": [30.4, 80.2]},
+      {"text": "Tibet", "kind": "range", "at": [33.2, 88]},
+      {"text": "Andes", "kind": "range", "at": [-17, -68.5]},
+      {"text": "Rocky Mountains", "kind": "range", "at": [42, -109]},
+      {"text": "Alps", "kind": "range", "at": [46.5, 10]},
+      {"text": "Urals", "kind": "range", "at": [59, 59]},
+      {"text": "Pacific Ocean", "kind": "sea", "at": [0, -150]},
+      {"text": "Atlantic Ocean", "kind": "sea", "at": [22, -42]},
+      {"text": "Indian Ocean", "kind": "sea", "at": [-22, 78]},
+      {"text": "Karakoram", "kind": "range", "at": [35.8, 76.2], "near": 0.36},
+      {"text": "Hindu Kush", "kind": "range", "at": [35.8, 70.2], "near": 0.4},
+      {"text": "Tian Shan", "kind": "range", "at": [42.2, 79.5], "near": 0.5},
+      {"text": "Kunlun Mountains", "kind": "range", "at": [36.2, 84], "near": 0.36},
+      {"text": "Western Ghats", "kind": "range", "at": [14, 75], "near": 0.4},
+      {"text": "Ganges plain", "kind": "land", "at": [26.4, 81], "near": 0.36},
+      {"text": "Bay of Bengal", "kind": "sea", "at": [14, 88.5], "near": 0.55},
+      {"text": "Arabian Sea", "kind": "sea", "at": [15, 64.5], "near": 0.6},
+      {"text": "Zagros", "kind": "range", "at": [32.2, 50.8], "near": 0.55},
+      {"text": "Caucasus", "kind": "range", "at": [42.8, 44.5], "near": 0.5},
+      {"text": "Atlas Mountains", "kind": "range", "at": [32.2, -4.5], "near": 0.55},
+      {"text": "Pyrenees", "kind": "range", "at": [42.7, 0.8], "near": 0.4},
+      {"text": "Carpathians", "kind": "range", "at": [47.8, 24.6], "near": 0.4},
+      {"text": "Apennines", "kind": "range", "at": [42.8, 13.2], "near": 0.36},
+      {"text": "Mediterranean Sea", "kind": "sea", "at": [34.8, 18.5], "near": 0.55},
+      {"text": "Altiplano", "kind": "land", "at": [-19, -67.4], "near": 0.3},
+      {"text": "Aconcagua", "kind": "peak", "at": [-32.65, -70.01], "near": 0.45},
+      {"text": "Amazon basin", "kind": "land", "at": [-4.5, -62], "near": 0.6},
+      {"text": "Great Plains", "kind": "land", "at": [42, -100.8], "near": 0.42},
+      {"text": "Alaska Range", "kind": "range", "at": [63.2, -150.5], "near": 0.5},
+      {"text": "Ethiopian Highlands", "kind": "range", "at": [9.5, 38.8], "near": 0.6},
+      {"text": "Kilimanjaro", "kind": "peak", "at": [-3.07, 37.35], "near": 0.5},
+      {"text": "Drakensberg", "kind": "range", "at": [-29.2, 29.2], "near": 0.5},
+      {"text": "Great Dividing Range", "kind": "range", "at": [-31, 150.5], "near": 0.55},
+      {"text": "Southern Alps", "kind": "range", "at": [-43.6, 170.2], "near": 0.5},
+      {"text": "New Guinea Highlands", "kind": "range", "at": [-5.6, 143.4], "near": 0.5},
+      {"text": "Mont Blanc", "kind": "peak", "at": [45.83, 6.86], "near": 0.25},
+      {"text": "Equator", "kind": "line"}
     ]
   },
   "periods": {
     "Ma": [
-      ["Quaternary", 2.58, "#F9F97F"], ["Neogene", 23.04, "#FFE619"], ["Paleogene", 66, "#FD9A52"], ["Cretaceous", 143.1, "#7FC64E"], ["Jurassic", 201.4, "#34B2C9"],
-      ["Triassic", 251.902, "#812B92"], ["Permian", 298.9, "#F04028"], ["Carboniferous", 358.86, "#67A599"], ["Devonian", 419.62, "#CB8C37"], ["Silurian", 443.1, "#B3E1B6"],
-      ["Ordovician", 486.85, "#009270"], ["Cambrian", 538.8, "#7FA056"], ["Ediacaran", 635, "#FFC3E1"]
+      ["Quaternary", 2.58, "#F9F97F"],
+      ["Neogene", 23.04, "#FFE619"],
+      ["Paleogene", 66, "#FD9A52"],
+      ["Cretaceous", 143.1, "#7FC64E"],
+      ["Jurassic", 201.4, "#34B2C9"],
+      ["Triassic", 251.902, "#812B92"],
+      ["Permian", 298.9, "#F04028"],
+      ["Carboniferous", 358.86, "#67A599"],
+      ["Devonian", 419.62, "#CB8C37"],
+      ["Silurian", 443.1, "#B3E1B6"],
+      ["Ordovician", 486.85, "#009270"],
+      ["Cambrian", 538.8, "#7FA056"],
+      ["Ediacaran", 635, "#FFC3E1"]
     ],
-    "ka": [["Holocene", 11.7, "#FEF2E0"], ["Pleistocene", 2580, "#FFF2AE"]]
+    "ka": [
+      ["Holocene", 11.7, "#FEF2E0"],
+      ["Pleistocene", 2580, "#FFF2AE"]
+    ]
   }
 }

@@ -1,124 +1,115 @@
 import * as THREE from 'three'
-import { Rotations, rotate, toVec, type Meta, type PlateMesh, type Vec3 } from './plates.ts'
+import { Landscapes } from './landscapes.ts'
+import { Rotations, rotate, toVec, type PlateMesh, type Vec3 } from './plates.ts'
+import * as glsl from './shaders.ts'
 
 export type Rgb = [number, number, number]
 export interface View { lat: number; lon: number; zoom: number }
-export interface Label { text: string; at: number[]; plate?: number; group?: string }
-
-/** Plate files put north on z; three.js puts it on y. */
-const swap = ([x, y, z]: Vec3): Vec3 => [x, z, -y]
-
-const plateVertex = /* glsl */ `
-precision highp float; precision highp int; precision highp sampler2D;
-uniform mat4 projectionMatrix, modelViewMatrix; uniform vec3 cameraPosition;
-uniform sampler2D rot; uniform float step_, time_; uniform vec3 land[8]; uniform vec3 shelf[8];
-in vec3 position; in float plate, born, group_, kind;
-out vec3 vColor; out float vEdge;
-void main() {
-  if (time_ > born + 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float s = time_ / step_; int last = textureSize(rot, 0).x - 1; int i = min(int(floor(s)), last - 1);
-  vec4 q = normalize(mix(texelFetch(rot, ivec2(i, int(plate)), 0), texelFetch(rot, ivec2(i + 1, int(plate)), 0), s - float(i)));
-  vec3 v = normalize(position); vec3 r = v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
-  vec3 p = vec3(r.x, r.z, -r.y);
-  vColor = kind > 0.5 ? land[int(group_)] : shelf[int(group_)];
-  vEdge = dot(p, normalize(cameraPosition - p));
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`
-const plateFragment = /* glsl */ `
-precision highp float; in vec3 vColor; in float vEdge; out vec4 color;
-void main() { color = vec4(vColor * mix(0.72, 1.0, smoothstep(0.0, 0.55, vEdge)), 1.0); }`
-
-const seaVertex = /* glsl */ `
-precision highp float; uniform mat4 projectionMatrix, modelViewMatrix; in vec3 position; out vec3 vPos;
-void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
-const seaFragment = /* glsl */ `
-precision highp float; precision highp sampler2D;
-uniform vec3 cameraPosition, sea, line, landNow, landLost; uniform sampler2D coast; uniform float coastStep; uniform bool showCoast;
-in vec3 vPos; out vec4 color;
-const float PI = 3.14159265;
-float rule(float v, float every, float w) { float d = abs(fract(v / every + 0.5) - 0.5) * every; return 1.0 - smoothstep(0.6 * w, 1.6 * w, d); }
-vec2 landAt(ivec2 p, ivec2 size) {
-  float age = floor(texelFetch(coast, ivec2((p.x + size.x) % size.x, clamp(p.y, 0, size.y - 1)), 0).r * 255.0 / 4.0 + 0.5);
-  return vec2(age < 0.5 ? 1.0 : 0.0, age >= 0.5 && age <= coastStep ? 1.0 : 0.0);
+export interface Label {
+  text: string; kind?: 'land' | 'range' | 'peak' | 'sea' | 'line'; group?: string
+  /** Present-day place, carried by a plate... */
+  at?: number[]; plate?: number; relief?: number
+  /** ...or a path on the ancient globe: [million years ago, latitude, longitude]. */
+  path?: number[][]
+  from?: number; to?: number
+  /** Show only when zoomed in at least this far. */
+  near?: number
 }
-void main() {
-  vec3 n = normalize(vPos); float lat = asin(clamp(n.y, -1.0, 1.0)); float lon = atan(-n.z, n.x);
-  float edge = dot(n, normalize(cameraPosition - n));
-  vec3 c = sea; vec2 deg = degrees(vec2(lon, lat));
-  float lonWidth = min(fwidth(deg.x), fwidth(mod(deg.x + 360.0, 360.0))); // the second form has no jump at 180 degrees
-  float meridian = abs(deg.y) > 80.0 ? 0.0 : rule(deg.x, 30.0, lonWidth);
-  c = mix(c, line, 0.32 * max(meridian, rule(deg.y, 30.0, fwidth(deg.y))));
-  c = mix(c, line, 0.75 * (1.0 - smoothstep(0.8 * fwidth(deg.y), 2.0 * fwidth(deg.y), abs(deg.y))));
-  if (showCoast) {
-    ivec2 size = textureSize(coast, 0); vec2 px = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI) * vec2(size) - 0.5; ivec2 b = ivec2(floor(px)); vec2 f = px - vec2(b);
-    vec2 m = mix(mix(landAt(b, size), landAt(b + ivec2(1, 0), size), f.x), mix(landAt(b + ivec2(0, 1), size), landAt(b + ivec2(1, 1), size), f.x), f.y);
-    c = mix(c, landLost, m.y); c = mix(c, landNow, m.x / max(m.x + m.y, 1.0));
-  }
-  color = vec4(c * mix(0.72, 1.0, smoothstep(0.0, 0.55, edge)), 1.0);
-}`
+export type Scene = { map: 'relief'; t: number } | { map: 'plain'; t: number; rotations: Rotations } | { map: 'coast'; t: number }
+
+const swap = ([x, y, z]: Vec3): Vec3 => [x, z, -y]
+const floats = (names: [string, ArrayLike<number> & THREE.TypedArray][], g: THREE.BufferGeometry) => { for (const [n, d] of names) g.setAttribute(n, new THREE.BufferAttribute(d, 1)) }
 
 export class Globe {
   view: View = { lat: 0, lon: 0, zoom: 1 }
   onDrag: () => void = () => {}
-  /** Panels drawn over the globe; labels keep clear of them. */
+  /** Panels drawn over the globe. The globe sits in the space they leave, and labels keep clear of them. */
   avoid: HTMLElement[] = []
-  private renderer: THREE.WebGLRenderer
+  /** Free space around the globe in pixels, and how far the globe may grow past it. */
+  frame = { left: 0, right: 0, top: 0, bottom: 0, grow: 1 }
+  outline = true
+  names = true
+  relief: Rotations
+  private renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20)
-  private plateUniforms: Record<string, THREE.IUniform>
-  private seaUniforms: Record<string, THREE.IUniform>
-  private plates: THREE.Mesh
+  private camera = new THREE.PerspectiveCamera(24, 1, 0.02, 30)
+  private uniforms: Record<string, THREE.IUniform>
+  private pieces: THREE.Mesh
+  private lines: THREE.Mesh
+  private plain: THREE.Mesh | null = null
   private textures = new Map<Rotations, THREE.DataTexture>()
   private labels: { def: Label; el: HTMLElement }[] = []
   private host: HTMLElement
   private labelHost: HTMLElement
-  private meta: Meta
+  private landscapes: Landscapes
+  private today: THREE.Texture
+  private plainMaterial: THREE.RawShaderMaterial
 
-  constructor(host: HTMLElement, labelHost: HTMLElement, mesh: PlateMesh, meta: Meta, colors: { sea: Rgb; line: Rgb; landNow: Rgb; landLost: Rgb }) {
-    this.host = host; this.labelHost = labelHost; this.meta = meta
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; today: THREE.Texture; colors: Record<'sea' | 'line' | 'drowned' | 'faint' | 'strong', Rgb> }) {
+    this.host = host; this.labelHost = labelHost; this.relief = parts.relief; this.landscapes = parts.landscapes; this.today = parts.today
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     host.append(this.renderer.domElement)
 
-    this.seaUniforms = {
-      sea: { value: colors.sea }, line: { value: colors.line }, landNow: { value: colors.landNow }, landLost: { value: colors.landLost },
-      coast: { value: null }, coastStep: { value: 0 }, showCoast: { value: false },
+    const u = (value: unknown) => ({ value })
+    this.uniforms = {
+      ...Object.fromEntries(Object.entries(parts.colors).map(([k, v]) => [k, u(v)])),
+      rot: u(null), step_: u(5), time_: u(0), timeA: u(0), timeB: u(0), mapA: u(null), mapB: u(null), blend: u(0), mode: u(0),
+      coast: u(null), coastStep: u(0), land: u([]), shelf: u([]), thin: u(1), thick: u(2.5), opacity: u(0.42), screen: u(new THREE.Vector2()), marked: u(-1),
     }
-    const flat = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false }
-    const sea = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 100), new THREE.RawShaderMaterial({ ...flat, vertexShader: seaVertex, fragmentShader: seaFragment, uniforms: this.seaUniforms }))
+    const material = (vertexShader: string, fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) =>
+      new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, vertexShader, fragmentShader, ...more })
+    this.plainMaterial = material(glsl.plainVertex, glsl.plainFragment)
 
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3, true))
-    for (const [name, data] of [['plate', mesh.plate], ['born', mesh.born], ['group_', mesh.group], ['kind', mesh.kind]] as const) g.setAttribute(name, new THREE.BufferAttribute(data, 1))
-    g.setIndex(new THREE.BufferAttribute(mesh.index, 1))
-    this.plateUniforms = { rot: { value: null }, step_: { value: meta.step }, time_: { value: 0 }, land: { value: [] }, shelf: { value: [] } }
-    this.plates = new THREE.Mesh(g, new THREE.RawShaderMaterial({ ...flat, vertexShader: plateVertex, fragmentShader: plateFragment, uniforms: this.plateUniforms }))
-    this.plates.frustumCulled = sea.frustumCulled = false
-    this.plates.renderOrder = 1
-    this.scene.add(sea, this.plates)
+    const air = new THREE.Mesh(new THREE.SphereGeometry(1.08, 96, 64), material(glsl.seaVertex, glsl.airFragment, { transparent: true }))
+    const sea = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 100), material(glsl.seaVertex, glsl.seaFragment))
+    this.pieces = new THREE.Mesh(this.geometry(parts.pieces), material(glsl.pieceVertex, glsl.pieceFragment, { transparent: true }))
+
+    // Each coast segment: two points as int16 x 3, then plate and birth date as uint16.
+    const raw = new Int16Array(parts.outline), n = raw.length / 8, g = new THREE.InstancedBufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 1, -1, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3])
+    const pick = (k: number, size: number) => { const out = new Int16Array(n * size); for (let i = 0; i < n; i++) for (let j = 0; j < size; j++) out[i * size + j] = raw[i * 8 + k + j]; return out }
+    g.setAttribute('a', new THREE.InstancedBufferAttribute(pick(0, 3), 3, true)); g.setAttribute('b', new THREE.InstancedBufferAttribute(pick(3, 3), 3, true))
+    g.setAttribute('plate', new THREE.InstancedBufferAttribute(new Uint16Array(pick(6, 1)), 1)); g.setAttribute('born', new THREE.InstancedBufferAttribute(new Uint16Array(pick(7, 1)), 1))
+    g.instanceCount = n; g.boundingSphere = new THREE.Sphere()
+    this.lines = new THREE.Mesh(g, material(glsl.lineVertex, glsl.lineFragment, { transparent: true, side: THREE.DoubleSide }))
+    ;[air, sea, this.pieces, this.lines].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; this.scene.add(m) })
     this.listen()
   }
 
   get maxTexture(): number { return this.renderer.capabilities.maxTextureSize }
 
-  async loadCoast(url: string): Promise<void> {
-    const t = await new THREE.TextureLoader().loadAsync(url)
-    t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.NoColorSpace
-    this.seaUniforms.coast.value = t
+  private geometry(mesh: PlateMesh): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3, true))
+    floats([['plate', mesh.plate], ['born', mesh.born], ['group_', mesh.group], ['kind', mesh.kind]], g)
+    g.setIndex(new THREE.BufferAttribute(mesh.index, 1))
+    return g
   }
 
-  setLand(land: Rgb[], shelf: Rgb[]): void {
-    this.plateUniforms.land.value = land.map((c) => new THREE.Vector3(...c))
-    this.plateUniforms.shelf.value = shelf.map((c) => new THREE.Vector3(...c))
+  /** The plain outline map of the other two reconstructions. Loaded only when someone asks for it. */
+  addPlain(mesh: PlateMesh): void {
+    this.plain = new THREE.Mesh(this.geometry(mesh), this.plainMaterial)
+    this.plain.renderOrder = 2; this.plain.frustumCulled = false
+    this.scene.add(this.plain)
   }
+
+  setCoast(t: THREE.Texture): void { this.uniforms.coast.value = t }
+
+  setLand(land: Rgb[], shelf: Rgb[]): void {
+    this.uniforms.land.value = land.map((c) => new THREE.Vector3(...c))
+    this.uniforms.shelf.value = shelf.map((c) => new THREE.Vector3(...c))
+  }
+
+  /** Draw one plate's coast in the strong colour, or none with -1. */
+  mark(plateRow: number): void { this.uniforms.marked.value = plateRow }
 
   setLabels(defs: Label[]): void {
     this.labelHost.replaceChildren()
     this.labels = defs.map((def) => {
       const el = document.createElement('span')
       el.textContent = def.text
-      if (def.text === 'Equator') el.className = 'line'
+      el.className = def.kind ?? 'land'
       this.labelHost.append(el)
       return { def, el }
     })
@@ -129,55 +120,81 @@ export class Globe {
     if (!w || !h) return
     this.renderer.setSize(w, h)
     this.camera.aspect = w / h
-    this.camera.updateProjectionMatrix()
+    this.uniforms.screen.value.set(w, h)
   }
 
-  /** t is million years ago with plates, thousand years ago with coastlines. */
-  draw(t: number, rotations: Rotations | null): void {
-    const showCoast = rotations === null
-    this.plates.visible = !showCoast
-    this.seaUniforms.showCoast.value = showCoast && this.seaUniforms.coast.value !== null
-    if (rotations) {
-      let tex = this.textures.get(rotations)
-      if (!tex) {
-        tex = new THREE.DataTexture(rotations.quats, rotations.times, this.meta.plateIds.length, THREE.RGBAFormat, THREE.FloatType)
-        tex.needsUpdate = true
-        this.textures.set(rotations, tex)
-      }
-      this.plateUniforms.rot.value = tex
-      this.plateUniforms.time_.value = t
-    } else this.seaUniforms.coastStep.value = Math.round(t * 2)
+  /** Distance from the Earth's centre that gives the wanted size on screen, and the pixels per radian at the middle of the view. */
+  private place(): { d: number; scale: number } {
+    const { clientWidth: w, clientHeight: h } = this.host, f = this.frame
+    const wide = w - f.left - f.right, high = h - f.top - f.bottom
+    const radius = (Math.min(wide * f.grow, high * 1.06) / 2), half = Math.tan((this.camera.fov * Math.PI) / 360)
+    const far = 1 / Math.sin(Math.atan((radius * half) / (h / 2))), d = 1 + (far - 1) * this.view.zoom
+    this.camera.setViewOffset(w, h, (f.right - f.left) / 2, (f.bottom - f.top) / 2, w, h)
+    return { d, scale: h / 2 / half / (d - 1) }
+  }
 
-    const half = (this.camera.fov * Math.PI) / 360, fit = Math.min(half, Math.atan(Math.tan(half) * this.camera.aspect))
-    const far = 1 / Math.sin(fit * (this.camera.aspect < 1 ? 0.985 : 0.93)), d = 1 + (far - 1) * this.view.zoom
-    const eye = swap(toVec(this.view.lat, this.view.lon))
+  draw(s: Scene): void {
+    const u = this.uniforms, relief = s.map === 'relief', pair = relief ? this.landscapes.pair(s.t) : null
+    u.mode.value = relief ? 0 : s.map === 'plain' ? 1 : 2
+    this.pieces.visible = relief
+    this.lines.visible = this.outline && s.map === 'relief' && s.t > 0
+    if (this.plain) this.plain.visible = s.map === 'plain'
+    if (pair) { u.mapA.value = pair.a; u.mapB.value = pair.b; u.timeA.value = pair.ta; u.timeB.value = pair.tb; u.blend.value = pair.mix }
+    if (s.map === 'coast') { u.mapA.value = u.mapB.value = this.today; u.coastStep.value = Math.round(s.t * 2) }
+    const turning = s.map === 'plain' ? s.rotations : this.relief
+    if (s.map !== 'coast') {
+      let tex = this.textures.get(turning)
+      if (!tex) {
+        tex = new THREE.DataTexture(turning.quats, turning.times, turning.rows, THREE.RGBAFormat, THREE.FloatType)
+        tex.needsUpdate = true
+        this.textures.set(turning, tex)
+      }
+      u.rot.value = tex; u.time_.value = s.t
+    }
+    const { d } = this.place(), eye = swap(toVec(this.view.lat, this.view.lon))
+    u.thick.value = this.view.zoom < 0.5 ? 3 : 2.5
     this.camera.position.set(eye[0] * d, eye[1] * d, eye[2] * d)
     this.camera.lookAt(0, 0, 0)
     this.renderer.render(this.scene, this.camera)
-    this.placeLabels(t, rotations, d, eye)
+    this.placeLabels(s, d, eye)
   }
 
-  private placeLabels(t: number, rotations: Rotations | null, d: number, eye: Vec3): void {
+  private where(def: Label, s: Scene): Vec3 | null {
+    if (this.view.zoom > (def.near ?? Infinity)) return null
+    if (s.map !== 'coast' && (s.t > (def.from ?? Infinity) || s.t < (def.to ?? 0))) return null
+    if (def.kind === 'line') return toVec(-2.6 * this.view.zoom, this.view.lon + 34 * this.view.zoom)
+    if (def.path) {
+      const i = Math.max(1, def.path.findIndex(([t]) => t >= s.t)), [t0, a0, o0] = def.path[i - 1], [t1, a1, o1] = def.path[i], k = (s.t - t0) / (t1 - t0)
+      return toVec(a0 + (a1 - a0) * k, o0 + (o1 - o0) * k)
+    }
+    const here = toVec(def.at![0], def.at![1])
+    if (s.map === 'coast') return here
+    if (s.map === 'plain') return def.plate ? rotate(s.rotations.at(def.plate, s.t), here) : null
+    return def.relief ? rotate(this.relief.at(def.relief, s.t), here) : null
+  }
+
+  private placeLabels(s: Scene, d: number, eye: Vec3): void {
     const { clientWidth: w, clientHeight: h } = this.host
-    const boxes = this.avoid.map((b) => [b.offsetLeft - this.host.offsetLeft, b.offsetTop - this.host.offsetTop, b.offsetWidth, b.offsetHeight])
+    const boxes = this.avoid.filter((b) => b.offsetWidth).map((b) => b.getBoundingClientRect())
     const v = new THREE.Vector3(), placed: [number, number, number][] = []
     for (const { def, el } of this.labels) {
-      const here = def.text === 'Equator' ? toVec(-2.6 * this.view.zoom, this.view.lon + 34 * this.view.zoom) : toVec(def.at[0], def.at[1])
-      const p = swap(rotations && def.plate ? rotate(rotations.at(def.plate, t), here) : here)
-      const facing = (p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2]) * d
+      const at = this.names ? this.where(def, s) : null
+      el.hidden = true
+      if (!at) continue
+      const p = swap(at), facing = (p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2]) * d
       v.set(...p).project(this.camera)
-      const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h, half = def.text.length * 4 + 4
-      const clear = placed.every(([a, b, r]) => Math.abs(a - x) > r + half || Math.abs(b - y) > 18)
-      const covered = boxes.some(([bx, by, bw, bh]) => x + half > bx && x - half < bx + bw && y + 9 > by && y - 9 < by + bh)
-      const show = !covered && facing > 1.12 && x > half && x < w - half && y > 8 && y < h - 8 && clear
-      el.hidden = !show
-      if (show) { placed.push([x, y, half]); el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }
+      const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h, half = def.text.length * 4.1 + (def.kind === 'range' || def.kind === 'peak' ? 12 : 5)
+      const clear = placed.every(([a, b, r]) => Math.abs(a - x) > r + half || Math.abs(b - y) > 19)
+      const covered = boxes.some((b) => x + half > b.left && x - half < b.right && y + 9 > b.top && y - 9 < b.bottom)
+      if (covered || !clear || facing < 1 + (d - 1) * 0.26 || x < half || x > w - half || y < 8 || y > h - 8) continue
+      el.hidden = false; placed.push([x, y, half])
+      el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
     }
   }
 
   private listen(): void {
     const el = this.host, touches = new Map<number, [number, number]>()
-    const zoomBy = (k: number) => { this.view.zoom = Math.max(0.14, Math.min(1.15, this.view.zoom * k)); this.onDrag() }
+    const zoomBy = (k: number) => { this.view.zoom = Math.max(0.1, Math.min(1.25, this.view.zoom * k)); this.onDrag() }
     el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]) })
     const end = (e: PointerEvent) => touches.delete(e.pointerId)
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end)
@@ -190,7 +207,7 @@ export class Globe {
         const before = Math.hypot(from[0] - other[0], from[1] - other[1]), after = Math.hypot(now[0] - other[0], now[1] - other[1])
         if (before > 0 && after > 0) zoomBy(before / after)
       } else {
-        const k = (110 * this.view.zoom) / Math.min(el.clientWidth, el.clientHeight)
+        const k = 57.3 / this.place().scale // the ground follows the finger
         this.view.lon = ((this.view.lon - ((now[0] - from[0]) * k) / Math.max(0.35, Math.cos((this.view.lat * Math.PI) / 180)) + 540) % 360) - 180
         this.view.lat = Math.max(-89, Math.min(89, this.view.lat + (now[1] - from[1]) * k))
         this.onDrag()
