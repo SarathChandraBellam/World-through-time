@@ -80,6 +80,7 @@ uniform mat4 projectionMatrix, modelViewMatrix; in vec3 position; out vec3 vPos;
 void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 export const seaFragment = /* glsl */ `${head}${relief}
 uniform vec3 cameraPosition, sea, line, drowned; uniform sampler2D coast; uniform float coastStep; uniform int mode; // 0 relief, 1 plain, 2 relief with ice-age coast
+uniform sampler2D areas; uniform vec4 areaBox; uniform float areaOn, mute; // areaBox: west, north, width, height in degrees
 in vec3 vPos; out vec4 color;
 float rule(float v, float every, float w) { float d = abs(fract(v / every + 0.5) - 0.5) * every; return 1.0 - smoothstep(0.6 * w, 1.6 * w, d); }
 float dry(ivec2 p, ivec2 size) {
@@ -99,7 +100,14 @@ void main() {
   if (mode == 2) {
     ivec2 size = textureSize(coast, 0); vec2 px = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI) * vec2(size) - 0.5; ivec2 b = ivec2(floor(px)); vec2 f = px - vec2(b);
     float m = mix(mix(dry(b, size), dry(b + ivec2(1, 0), size), f.x), mix(dry(b + ivec2(0, 1), size), dry(b + ivec2(1, 1), size), f.x), f.y);
+    float light = dot(c, vec3(0.3, 0.59, 0.11)), dryLand = 1.0 - wet;
+    c = mix(c, vec3(0.86, 0.88, 0.76) * (0.42 + 0.6 * light), mute * dryLand);
     c = mix(c, drowned * (0.8 + 0.35 * c.g), m);
+    vec2 q = vec2(mod(deg.x - areaBox.x, 360.0) / areaBox.z, (areaBox.y - deg.y) / areaBox.w);
+    if (areaOn > 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0) {
+      vec4 a = texture(areas, q); float k = areaOn * dryLand;
+      c = c * (1.0 - a.a * k) + a.rgb * (0.5 + 0.66 * light) * k;
+    }
   }
   color = vec4(c * shade(dot(n, normalize(cameraPosition - n))), 1.0);
 }`
@@ -108,3 +116,41 @@ void main() {
 export const airFragment = /* glsl */ `${head}
 uniform vec3 cameraPosition, line; in vec3 vPos; out vec4 color;
 void main() { vec3 ray = normalize(vPos - cameraPosition); float miss = length(cross(cameraPosition, ray)); float a = miss > 1.0 ? 0.42 * pow(clamp((1.07 - miss) / 0.07, 0.0, 1.0), 2.4) : 0.42 * pow(miss, 40.0); color = vec4(line, a); }`
+
+
+/** Many small dots: dated finds, languages. Hidden outside their time and behind the horizon. */
+export const dotVertex = /* glsl */ `${head}
+uniform mat4 projectionMatrix, modelViewMatrix; uniform vec3 cameraPosition; uniform float now_, dotSize; uniform vec4 dotInks[24];
+in vec3 position; in vec2 span; in float group_; out vec4 vColor;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0;
+  vec4 ink = dotInks[min(int(group_ + 0.5), 23)]; float facing = dot(position, normalize(cameraPosition - position));
+  if (now_ > span.x || now_ < span.y || ink.a <= 0.0 || facing < 0.04) return;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = dotSize; vColor = vec4(ink.rgb, ink.a * smoothstep(0.04, 0.25, facing));
+}`
+export const dotFragment = /* glsl */ `${head}
+in vec4 vColor; out vec4 color;
+void main() {
+  float r = length(gl_PointCoord - 0.5) * 2.0, soft = fwidth(r); if (r > 1.0) discard;
+  color = vec4(mix(vColor.rgb, vColor.r > 0.8 && vColor.b < 0.5 && vColor.g < 0.2 ? vec3(1.0) : vec3(0.04, 0.16, 0.2), smoothstep(0.62 - soft, 0.62 + soft, r)), vColor.a * (1.0 - smoothstep(1.0 - soft, 1.0, r)));
+}`
+
+/** Routes: thin rectangles like the coast, with an even width in screen pixels. */
+export const routeVertex = /* glsl */ `${head}
+uniform mat4 projectionMatrix, modelViewMatrix; uniform vec3 cameraPosition; uniform float now_; uniform vec2 screen; uniform vec4 routeInks[8]; // rgb and width
+in vec2 position; in vec3 a, b; in vec2 run, span; in float ink, dash; out vec3 vInk; out vec2 vRun; out float vAcross;
+void main() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (now_ > span.x || now_ < span.y || dot(a, cameraPosition) < 1.01 || dot(b, cameraPosition) < 1.01) return;
+  mat4 m = projectionMatrix * modelViewMatrix; vec4 cp = m * vec4(a, 1.0), cq = m * vec4(b, 1.0); vec2 along = (cq.xy / cq.w - cp.xy / cp.w) * screen;
+  if (length(along) < 1e-4) along = vec2(1.0, 0.0); along = normalize(along);
+  vec4 look = routeInks[int(ink + 0.5)], c = mix(cp, cq, position.x); float w = look.w + 2.0;
+  c.xy += (vec2(-along.y, along.x) * position.y + along * (position.x * 2.0 - 1.0) * 0.35) * w / screen * c.w;
+  gl_Position = c; vInk = look.rgb; vRun = vec2(mix(run.x, run.y, position.x), dash); vAcross = position.y * w / look.w;
+}`
+export const routeFragment = /* glsl */ `${head}
+uniform float dashes; in vec3 vInk; in vec2 vRun; in float vAcross; out vec4 color;
+void main() {
+  bool gap = vRun.y > 0.5 && fract(vRun.x * dashes) > 0.62; float edge = gap ? 1.0 : smoothstep(0.8, 1.15, abs(vAcross)); // a pale strip under the line keeps it visible on land and sea
+  color = vec4(mix(vInk, vec3(1.0), edge * 0.85), mix(1.0, vRun.y > 0.5 ? 0.72 : 0.5, edge));
+}`

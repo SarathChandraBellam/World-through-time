@@ -1,12 +1,14 @@
 import * as THREE from 'three'
 import { Landscapes } from './landscapes.ts'
-import { Rotations, rotate, toVec, type PlateMesh, type Vec3 } from './plates.ts'
+import type { Dots, Ink, Segments } from './overlays.ts'
+import { Rotations, rotate, toLatLon, toVec, type PlateMesh, type Vec3 } from './plates.ts'
 import * as glsl from './shaders.ts'
+import type { Box, States } from './states.ts'
 
 export type Rgb = [number, number, number]
 export interface View { lat: number; lon: number; zoom: number }
 export interface Label {
-  text: string; kind?: 'land' | 'range' | 'peak' | 'sea' | 'line'; group?: string
+  text: string; kind?: 'land' | 'range' | 'peak' | 'sea' | 'line' | 'site' | 'state' | 'family'; group?: string
   /** Present-day place, carried by a plate... */
   at?: number[]; plate?: number; relief?: number
   /** ...or a path on the ancient globe: [million years ago, latitude, longitude]. */
@@ -14,8 +16,16 @@ export interface Label {
   from?: number; to?: number
   /** Show only when zoomed in at least this far. */
   near?: number
+  /** Present-day area in thousands of km²: the name shows only when it fits. */
+  area?: number
+  color?: string
+  /** For a site: what to do when it is tapped. */
+  claim?: string
 }
-export type Scene = { map: 'relief'; t: number } | { map: 'plain'; t: number; rotations: Rotations } | { map: 'coast'; t: number }
+/** `coast` is today's relief with the sea level of the last ice age (`ice`, thousand years ago) or with states (`year`). `t` is the timeline position. */
+export type Scene = { map: 'relief'; t: number } | { map: 'plain'; t: number; rotations: Rotations } | { map: 'coast'; t: number; ice: number; year?: number }
+type Rect = [number, number, number, number]
+const meets = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
 const swap = ([x, y, z]: Vec3): Vec3 => [x, z, -y]
 const floats = (names: [string, ArrayLike<number> & THREE.TypedArray][], g: THREE.BufferGeometry) => { for (const [n, d] of names) g.setAttribute(n, new THREE.BufferAttribute(d, 1)) }
@@ -23,6 +33,10 @@ const floats = (names: [string, ArrayLike<number> & THREE.TypedArray][], g: THRE
 export class Globe {
   view: View = { lat: 0, lon: 0, zoom: 1 }
   onDrag: () => void = () => {}
+  /** A tap on the map: the place, or the claim of the named dot that was tapped. */
+  onTap: (place: [number, number] | null, claim: string | undefined) => void = () => {}
+  /** The claim shown in the panel: its dot is drawn larger. */
+  chosen = ''
   /** Panels drawn over the globe. The globe sits in the space they leave, and labels keep clear of them. */
   avoid: HTMLElement[] = []
   /** Free space around the globe in pixels, and how far the globe may grow past it. */
@@ -39,14 +53,21 @@ export class Globe {
   private plain: THREE.Mesh | null = null
   private textures = new Map<Rotations, THREE.DataTexture>()
   private labels: { def: Label; el: HTMLElement }[] = []
+  private stateLabels: { def: Label; el: HTMLElement }[] = []
+  private stateHost = document.createElement('div')
+  private named: unknown = null
+  private tappable: { x: number; y: number; claim: string }[] = []
+  private dots: THREE.Points
+  private routes: THREE.Mesh
+  private states: States
   private host: HTMLElement
   private labelHost: HTMLElement
   private landscapes: Landscapes
   private today: THREE.Texture
   private plainMaterial: THREE.RawShaderMaterial
 
-  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; today: THREE.Texture; colors: Record<'sea' | 'line' | 'drowned' | 'faint' | 'strong', Rgb> }) {
-    this.host = host; this.labelHost = labelHost; this.relief = parts.relief; this.landscapes = parts.landscapes; this.today = parts.today
+  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; today: THREE.Texture; states: States; routeInks: Ink[]; colors: Record<'sea' | 'line' | 'drowned' | 'faint' | 'strong', Rgb> }) {
+    this.host = host; this.labelHost = labelHost; this.relief = parts.relief; this.landscapes = parts.landscapes; this.today = parts.today; this.states = parts.states
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     host.append(this.renderer.domElement)
@@ -56,6 +77,8 @@ export class Globe {
       ...Object.fromEntries(Object.entries(parts.colors).map(([k, v]) => [k, u(v)])),
       rot: u(null), step_: u(5), time_: u(0), timeA: u(0), timeB: u(0), mapA: u(null), mapB: u(null), blend: u(0), mode: u(0),
       coast: u(null), coastStep: u(0), land: u([]), shelf: u([]), thin: u(1), thick: u(2.5), opacity: u(0.42), screen: u(new THREE.Vector2()), marked: u(-1),
+      areas: u(parts.states.texture), areaBox: u(new THREE.Vector4()), areaOn: u(0), mute: u(0), now_: u(0), dotSize: u(6), dashes: u(1),
+      dotInks: u(Array.from({ length: 24 }, () => new THREE.Vector4())), routeInks: u(parts.routeInks.map((c) => new THREE.Vector4(...c))),
     }
     const material = (vertexShader: string, fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: this.uniforms, vertexShader, fragmentShader, ...more })
@@ -73,7 +96,10 @@ export class Globe {
     g.setAttribute('plate', new THREE.InstancedBufferAttribute(new Uint16Array(pick(6, 1)), 1)); g.setAttribute('born', new THREE.InstancedBufferAttribute(new Uint16Array(pick(7, 1)), 1))
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere()
     this.lines = new THREE.Mesh(g, material(glsl.lineVertex, glsl.lineFragment, { transparent: true, side: THREE.DoubleSide }))
-    ;[air, sea, this.pieces, this.lines].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; this.scene.add(m) })
+    this.routes = new THREE.Mesh(new THREE.BufferGeometry(), material(glsl.routeVertex, glsl.routeFragment, { transparent: true, side: THREE.DoubleSide }))
+    this.dots = new THREE.Points(new THREE.BufferGeometry(), material(glsl.dotVertex, glsl.dotFragment, { transparent: true }))
+    this.routes.visible = this.dots.visible = false
+    ;[air, sea, this.pieces, this.lines, this.routes, this.dots].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; this.scene.add(m) })
     this.listen()
   }
 
@@ -105,14 +131,62 @@ export class Globe {
   mark(plateRow: number): void { this.uniforms.marked.value = plateRow }
 
   setLabels(defs: Label[]): void {
-    this.labelHost.replaceChildren()
-    this.labels = defs.map((def) => {
-      const el = document.createElement('span')
-      el.textContent = def.text
-      el.className = def.kind ?? 'land'
-      this.labelHost.append(el)
-      return { def, el }
-    })
+    this.labelHost.replaceChildren(this.stateHost)
+    this.labels = defs.map((def) => this.label(def, this.labelHost))
+  }
+
+  private label(def: Label, host: HTMLElement): { def: Label; el: HTMLElement } {
+    const el = document.createElement('span')
+    if (def.kind === 'site') { const b = document.createElement('b'); b.textContent = def.text; el.append(b) } else el.textContent = def.text
+    el.className = def.kind ?? 'land'
+    if (def.color) el.style.color = def.color
+    el.hidden = true
+    host.append(el)
+    return { def, el }
+  }
+
+  /** How strongly the relief is toned down, so that what is drawn on top stands out. */
+  set mute(v: number) { this.uniforms.mute.value = v }
+
+  setDots(d: Dots | null, inks: Ink[], size: number): void {
+    this.dots.visible = Boolean(d)
+    if (!d) return
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(d.place, 3)); g.setAttribute('span', new THREE.BufferAttribute(d.span, 2)); g.setAttribute('group_', new THREE.BufferAttribute(d.group, 1))
+    this.dots.geometry.dispose(); this.dots.geometry = g
+    this.uniforms.dotSize.value = size * this.renderer.getPixelRatio()
+    this.setInks(inks)
+  }
+
+  /** Colours of the dot groups. The last one is used for every later group. */
+  setInks(inks: Ink[]): void { (this.uniforms.dotInks.value as THREE.Vector4[]).forEach((v, i) => v.set(...inks[Math.min(i, inks.length - 1)])) }
+
+  setRoutes(s: Segments | null): void {
+    this.routes.visible = Boolean(s?.ink.length)
+    if (!s?.ink.length) return
+    const g = new THREE.InstancedBufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 1, -1, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3])
+    for (const [name, size] of [['a', 3], ['b', 3], ['run', 2], ['span', 2], ['ink', 1], ['dash', 1]] as const) g.setAttribute(name, new THREE.InstancedBufferAttribute(s[name], size))
+    g.instanceCount = s.ink.length; g.boundingSphere = new THREE.Sphere()
+    this.routes.geometry.dispose(); this.routes.geometry = g
+  }
+
+  /** The place under a point of the screen, or null beside the globe. */
+  pick(x: number, y: number): [number, number] | null {
+    const { clientWidth: w, clientHeight: h } = this.host, eye = this.camera.position, ray = new THREE.Vector3((x / w) * 2 - 1, 1 - (y / h) * 2, 0.5).unproject(this.camera).sub(eye).normalize()
+    const b = eye.dot(ray), k = b * b - eye.lengthSq() + 1
+    if (k < 0) return null
+    const p = ray.multiplyScalar(-b - Math.sqrt(k)).add(eye)
+    return toLatLon([p.x, -p.z, p.y])
+  }
+
+  /** The part of the world in view, as a box in degrees, and the size of a pixel there. */
+  private window(d: number, scale: number): { box: Box; pixel: number } {
+    const { clientWidth: w, clientHeight: h } = this.host, f = this.frame, half = Math.tan((this.camera.fov * Math.PI) / 360)
+    const cx = f.left + (w - f.left - f.right) / 2, cy = f.top + (h - f.top - f.bottom) / 2, far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)), a = Math.atan((far * half) / (h / 2)), s = d * Math.sin(a)
+    const reach = s >= 1 ? Math.acos(1 / d) : Math.asin(s) - a, deg = 180 / Math.PI, { lat, lon } = this.view, high = reach * deg
+    const wide = Math.abs(lat) + high >= 89 ? 180 : Math.asin(Math.min(1, Math.sin(reach) / Math.cos(lat / deg))) * deg
+    return { box: { west: lon - wide, north: Math.min(90, lat + high), wide: wide * 2, high: Math.min(90, lat + high) - Math.max(-90, lat - high) }, pixel: deg / scale }
   }
 
   resize(): void {
@@ -140,7 +214,8 @@ export class Globe {
     this.lines.visible = this.outline && s.map === 'relief' && s.t > 0
     if (this.plain) this.plain.visible = s.map === 'plain'
     if (pair) { u.mapA.value = pair.a; u.mapB.value = pair.b; u.timeA.value = pair.ta; u.timeB.value = pair.tb; u.blend.value = pair.mix }
-    if (s.map === 'coast') { u.mapA.value = u.mapB.value = this.today; u.coastStep.value = Math.round(s.t * 2) }
+    if (s.map === 'coast') { u.mapA.value = u.mapB.value = this.today; u.coastStep.value = Math.round(s.ice * 2) }
+    u.now_.value = s.t
     const turning = s.map === 'plain' ? s.rotations : this.relief
     if (s.map !== 'coast') {
       let tex = this.textures.get(turning)
@@ -151,17 +226,41 @@ export class Globe {
       }
       u.rot.value = tex; u.time_.value = s.t
     }
-    const { d } = this.place(), eye = swap(toVec(this.view.lat, this.view.lon))
+    const { d, scale } = this.place(), eye = swap(toVec(this.view.lat, this.view.lon))
+    u.dashes.value = scale / 11
+    const withStates = s.map === 'coast' && s.year !== undefined
+    u.areaOn.value = withStates && this.states.shown.length ? 0.86 : 0
+    if (withStates) {
+      const { box, pixel } = this.window(d, scale), had = this.states.shown.length
+      this.states.update(s.year!, box, pixel)
+      const b = this.states.box
+      u.areaBox.value.set(b.west, b.north, b.wide, b.high)
+      if (!had && this.states.shown.length) u.areaOn.value = 0.86
+      if (this.named !== this.states.shown) { this.named = this.states.shown; this.nameStates() }
+    }
+    this.stateHost.hidden = !withStates
     u.thick.value = this.view.zoom < 0.5 ? 3 : 2.5
     this.camera.position.set(eye[0] * d, eye[1] * d, eye[2] * d)
     this.camera.lookAt(0, 0, 0)
     this.renderer.render(this.scene, this.camera)
-    this.placeLabels(s, d, eye)
+    this.placeLabels(s, d, eye, scale, withStates)
+  }
+
+  /** Names for the largest states. Spans are reused, because the list changes often. */
+  private nameStates(): void {
+    const list = this.states.shown.slice(0, 90)
+    while (this.stateLabels.length < list.length) this.stateLabels.push(this.label({ text: '', kind: 'state' }, this.stateHost))
+    this.stateLabels.forEach((l, i) => {
+      const s = list[i]
+      if (!s) { l.def = { text: '' }; l.el.hidden = true; return }
+      if (l.def.text !== s.name) l.el.textContent = s.name
+      l.def = { text: s.name, kind: 'state', at: [s.lat, s.lon], area: s.area }
+    })
   }
 
   private where(def: Label, s: Scene): Vec3 | null {
-    if (this.view.zoom > (def.near ?? Infinity)) return null
-    if (s.map !== 'coast' && (s.t > (def.from ?? Infinity) || s.t < (def.to ?? 0))) return null
+    if (this.view.zoom > (def.near ?? Infinity) || !def.text) return null
+    if (s.t > (def.from ?? Infinity) || s.t < (def.to ?? 0)) return null
     if (def.kind === 'line') return toVec(-2.6 * this.view.zoom, this.view.lon + 34 * this.view.zoom)
     if (def.path) {
       const i = Math.max(1, def.path.findIndex(([t]) => t >= s.t)), [t0, a0, o0] = def.path[i - 1], [t1, a1, o1] = def.path[i], k = (s.t - t0) / (t1 - t0)
@@ -173,21 +272,51 @@ export class Globe {
     return def.relief ? rotate(this.relief.at(def.relief, s.t), here) : null
   }
 
-  private placeLabels(s: Scene, d: number, eye: Vec3): void {
-    const { clientWidth: w, clientHeight: h } = this.host
-    const boxes = this.avoid.filter((b) => b.offsetWidth).map((b) => b.getBoundingClientRect())
-    const v = new THREE.Vector3(), placed: [number, number, number][] = []
-    for (const { def, el } of this.labels) {
-      const at = this.names ? this.where(def, s) : null
-      el.hidden = true
-      if (!at) continue
+  private placeLabels(s: Scene, d: number, eye: Vec3, scale: number, withStates: boolean): void {
+    const { clientWidth: w, clientHeight: h } = this.host, v = new THREE.Vector3()
+    const taken: Rect[] = this.avoid.filter((b) => b.offsetWidth).map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })
+    const panels = [...taken], free = (r: Rect) => r[0] >= 0 && r[2] <= w && r[1] >= 0 && r[3] <= h && !taken.some((b) => meets(b, r))
+    const spot = (def: Label): [number, number] | null => {
+      const at = this.where(def, s)
+      if (!at) return null
       const p = swap(at), facing = (p[0] * eye[0] + p[1] * eye[1] + p[2] * eye[2]) * d
+      if (facing < 1 + (d - 1) * (def.kind === 'site' ? 0.12 : 0.26)) return null
       v.set(...p).project(this.camera)
-      const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h, half = def.text.length * 4.1 + (def.kind === 'range' || def.kind === 'peak' ? 12 : 5)
-      const clear = placed.every(([a, b, r]) => Math.abs(a - x) > r + half || Math.abs(b - y) > 19)
-      const covered = boxes.some((b) => x + half > b.left && x - half < b.right && y + 9 > b.top && y - 9 < b.bottom)
-      if (covered || !clear || facing < 1 + (d - 1) * 0.26 || x < half || x > w - half || y < 8 || y > h - 8) continue
-      el.hidden = false; placed.push([x, y, half])
+      return [((v.x + 1) / 2) * w, ((1 - v.y) / 2) * h]
+    }
+    const sites: { def: Label; el: HTMLElement; x: number; y: number }[] = []
+    this.tappable = []
+    for (const { def, el } of this.labels) {
+      if (def.kind !== 'site') continue
+      el.hidden = true
+      const at = spot(def)
+      if (!at || panels.some((b) => meets(b, [at[0] - 7, at[1] - 7, at[0] + 7, at[1] + 7]))) continue
+      sites.push({ def, el, x: at[0], y: at[1] })
+      if (def.claim) this.tappable.push({ x: at[0], y: at[1], claim: def.claim })
+    }
+    sites.sort((a, b) => Number(b.def.claim === this.chosen) - Number(a.def.claim === this.chosen))
+    for (const { x, y } of sites) taken.push([x - 7, y - 7, x + 7, y + 7])
+    for (const { def, el, x, y } of sites) {
+      const wide = def.text.length * 7.4 + 4, side = !this.names ? 'bare' : free([x + 8, y - 9, x + 12 + wide, y + 9]) ? 'right' : free([x - 12 - wide, y - 9, x - 8, y + 9]) ? 'left' : 'bare'
+      if (side !== 'bare') taken.push(side === 'right' ? [x + 8, y - 9, x + 12 + wide, y + 9] : [x - 12 - wide, y - 9, x - 8, y + 9])
+      el.className = `site ${side}${def.claim === this.chosen ? ' chosen' : ''}`
+      el.hidden = false; el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+    }
+    for (const { def, el } of [...this.labels, ...(withStates ? this.stateLabels : [])]) {
+      if (def.kind === 'site') continue
+      el.hidden = true
+      const at = this.names ? spot(def) : null
+      if (!at) continue
+      const [x, y] = at
+      let half = def.text.length * 4.1 + (def.kind === 'range' || def.kind === 'peak' ? 12 : 5), tall = 10
+      if (def.kind === 'state') {
+        const across = (Math.sqrt(def.area! * 1000) / 6371) * scale, size = Math.max(12, Math.min(19, (across / def.text.length) * 1.5)) // about as wide as the state itself
+        half = def.text.length * size * 0.29 + 3; tall = size * 0.7
+        if (across < half * 1.25) continue
+        el.style.fontSize = `${size.toFixed(1)}px`
+      }
+      if (!free([x - half, y - tall, x + half, y + tall])) continue
+      el.hidden = false; taken.push([x - half, y - tall, x + half, y + tall])
       el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
     }
   }
@@ -195,13 +324,22 @@ export class Globe {
   private listen(): void {
     const el = this.host, touches = new Map<number, [number, number]>()
     const zoomBy = (k: number) => { this.view.zoom = Math.max(0.1, Math.min(1.25, this.view.zoom * k)); this.onDrag() }
-    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]) })
+    let still: [number, number] | null = null // where a press began, while it may still be a tap
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); touches.set(e.pointerId, [e.clientX, e.clientY]); still = touches.size === 1 ? [e.clientX, e.clientY] : null })
     const end = (e: PointerEvent) => touches.delete(e.pointerId)
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end)
+    el.addEventListener('pointercancel', end)
+    el.addEventListener('pointerup', (e) => {
+      end(e)
+      if (!still) return
+      const [x, y] = still, hit = this.tappable.map((p) => ({ ...p, off: Math.hypot(p.x - x, p.y - y) })).sort((a, b) => a.off - b.off)[0]
+      this.onTap(this.pick(x, y), hit && hit.off < 22 ? hit.claim : undefined)
+    })
     el.addEventListener('pointermove', (e) => {
       const from = touches.get(e.pointerId)
       if (!from) return
       const now: [number, number] = [e.clientX, e.clientY]
+      if (still && Math.hypot(now[0] - still[0], now[1] - still[1]) < 5) return
+      still = null
       if (touches.size === 2) {
         const other = [...touches].find(([id]) => id !== e.pointerId)![1]
         const before = Math.hypot(from[0] - other[0], from[1] - other[1]), after = Math.hypot(now[0] - other[0], now[1] - other[1])

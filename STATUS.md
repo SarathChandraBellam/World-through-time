@@ -5,10 +5,10 @@ One topic at a time. To change this page, edit `src/content/topics.json` and run
 | Topic | Status | Sections built |
 |---|---|---|
 | 1. Geological evolution | 🟡 In progress | 5 of 5 |
-| 2. Human evolution and migration | ⬜ Planned | 0 of 4 |
+| 2. Human evolution and migration | 🟡 In progress | 4 of 4 |
 | 3. Population genetics | ⬜ Planned | 0 of 4 |
-| 4. Civilizations and political history | ⬜ Planned | 0 of 5 |
-| 5. Cultural evolution | ⬜ Planned | 0 of 4 |
+| 4. Civilizations and political history | 🟡 In progress | 5 of 5 |
+| 5. Cultural evolution | 🟡 In progress | 4 of 4 |
 
 ## 1. Geological evolution
 
@@ -26,10 +26,15 @@ Still to do:
 
 ## 2. Human evolution and migration
 
-- ⬜ Planned: African origins of Homo sapiens
-- ⬜ Planned: Human migration across continents
-- ⬜ Planned: Early settlements and Indigenous populations
-- ⬜ Planned: Voluntary and forced migrations
+- ✅ Built: African origins of Homo sapiens
+- ✅ Built: Human migration across continents
+- ✅ Built: Early settlements and Indigenous populations
+- ✅ Built: Voluntary and forced migrations
+
+Still to do:
+
+- [ ] Get an archaeologist to read the text
+- [ ] Show the ice sheets of the last ice age
 
 ## 3. Population genetics
 
@@ -40,15 +45,26 @@ Still to do:
 
 ## 4. Civilizations and political history
 
-- ⬜ Planned: Ancient civilizations
-- ⬜ Planned: Kingdoms, dynasties and empires
-- ⬜ Planned: Rulers and territorial changes
-- ⬜ Planned: Wars, colonisation and independence
-- ⬜ Planned: Formation of modern countries
+- ✅ Built: Ancient civilizations
+- ✅ Built: Kingdoms, dynasties and empires
+- ✅ Built: Rulers and territorial changes
+- ✅ Built: Wars, colonisation and independence
+- ✅ Built: Formation of modern countries
+
+Still to do:
+
+- [ ] Get a historian to read the text
+- [ ] Find better borders for Africa, the Americas and Australia before 1800
+- [ ] Correct known mistakes in the border data (the app points out the ones we found)
 
 ## 5. Cultural evolution
 
-- ⬜ Planned: Languages
-- ⬜ Planned: Religions
-- ⬜ Planned: Trade routes
-- ⬜ Planned: Cultural exchange
+- ✅ Built: Languages
+- ✅ Built: Religions
+- ✅ Built: Trade routes
+- ✅ Built: Cultural exchange
+
+Still to do:
+
+- [ ] Get experts to read the text
+- [ ] Look for a reliable map of religions over time

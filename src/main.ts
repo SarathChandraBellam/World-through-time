@@ -1,17 +1,16 @@
 import '@fontsource-variable/geologica/wght.css'
 import './style.css'
+import { prepare, yearBands, yearText, LAST_YEAR, type Layer, type Stop, type Topic, type Unit, type Words, type Evidence } from './content.ts'
+import culture from './content/culture.json'
 import geology from './content/geology.json'
+import people from './content/people.json'
+import politics from './content/politics.json'
 import topicsFile from './content/topics.json'
 import { Globe, type Label, type Rgb, type View } from './globe.ts'
 import { Landscapes, ages, relief } from './landscapes.ts'
+import { drawnRoutes, join, mappedRoutes, parseFinds, parseLanguages, type Dots, type Ink, type Languages } from './overlays.ts'
 import { Rotations, parseMesh, parseRotations, toVec, unpack, type Meta, type ModelId, type Table } from './plates.ts'
-
-type Unit = 'Ma' | 'ka'
-interface Evidence { source: string; quote: string }
-interface Claim { title: string; when: string; text: string; confidence: string; reason: string; evidence: Evidence[] }
-/** `view` is latitude, longitude, zoom. With `on`, it is a present-day place that moves with a plate: [plate in the relief model, plate in the other two]. */
-interface Stop { claim: string; t: number; view: number[]; on?: number[] }
-interface Section { id: string; intro: string; unit: string; oldest: number; start: number; view: number[]; on?: number[]; wide?: number[]; mark?: number; highlight: string[]; stops: Stop[] }
+import { States } from './states.ts'
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', cls = ''): HTMLElementTagNameMap[K] => {
@@ -37,34 +36,53 @@ const MODELS: { id: ModelId; name: string; note: string }[] = [
 ]
 const DELHI = [501, 28.6, 77.2] as const, EUROPE = 301
 
-const topic = topicsFile.topics[0]
-const sections = geology.sections as Section[], claims = geology.claims as Record<string, Claim>
-const sources = geology.sources as Record<string, { cite: string; url: string; kind: string }>
+/** Line colours and widths, in the order of ROUTE_INKS. */
+const ROUTE_LOOKS: Ink[] = [[...rgb('#b3140c'), 3], [...rgb('#0b5fa5'), 3], [...rgb('#5b2a8c'), 3], [...rgb('#7a2c10'), 1.8], [...rgb('#1c4fa0'), 1.8], [...rgb('#8d1b12'), 1.6], [...rgb('#8d1b12'), 1.1], [...rgb('#8d1b12'), 1]]
+const FIND: Ink[] = [[...rgb('#d61f78'), 0.95]]
+const FAMILY_COLORS = ['#e2574c', '#f0a23a', '#3f7fd0', '#f7d154', '#4fb36b', '#b06fd0', '#38b6b0', '#f08bb8', '#c9c9c9', '#8f8f8f', '#a66a3c', '#7f9b2f', '#ff7f50', '#2e8b8b']
+/** The same families in words, in the order of the data. */
+const FAMILY_NAMES = ['Austronesian', 'Atlantic-Congo, without Bantu', 'Indo-European', 'Bantu', 'Sino-Tibetan', 'Afro-Asiatic', 'Trans-New Guinea', 'Pama-Nyungan (Australia)', 'Sign languages, of many families', 'Languages with no known relatives', 'Otomanguean (Mexico)', 'Austroasiatic', 'Tai-Kadai', 'Dravidian']
+
+const TOPICS: Record<string, Topic> = { geology: prepare(geology), people: prepare(people), politics: prepare(politics), culture: prepare(culture) }
+const topicOf = (id: string) => topicsFile.topics.find((x) => x.sections.some((s) => s.id === id) && TOPICS[x.id]) ?? topicsFile.topics[0]
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 760px)'), brief = matchMedia('(max-width: 760px), (max-height: 520px)')
 const data = (name: string) => `${import.meta.env.BASE_URL}data/${name}`
 
-let section = sections[0], t = section.start, model: ModelId = 'scotese2018', playing = false, dirty = true, chosen = -1, untouched = true
+let topic = topicsFile.topics[0], content = TOPICS.geology, section = content.sections[0], t = section.start, model: ModelId = 'scotese2018', playing = false, dirty = true, chosen = -1, untouched = true
 /** The place the view rides with as time moves, and the last time it was moved for. */
 let anchor: { place: number[]; on: number[]; t: number } | null = null
 let glide: { from: View; to: View; t0: number; t1: number; began: number } | null = null
-let globe: Globe, landscapes: Landscapes, meta: Meta
+let globe: Globe, landscapes: Landscapes, states: States, meta: Meta, languages: Languages | null = null
+/** The state that was tapped last. */
+let picked = ''
 const rotations: Partial<Record<ModelId, Rotations>> = {}
 
-const unit = (): Unit => section.unit as Unit
-const shown = () => (unit() === 'ka' ? Math.round(t * 2) / 2 : t)
-const across = (v: number) => 100 - (v / section.oldest) * 100
-function dateText(): [string, string] {
-  const v = shown()
-  if (v < 0.5) return ['Today', '']
-  return unit() === 'ka' ? [(v * 1000).toLocaleString('en'), 'years ago'] : [String(Math.round(v)), 'million years ago']
+const unit = (): Unit => section.unit
+const span = () => section.oldest - section.newest
+const has = (layer: Layer) => section.layers.includes(layer)
+/** The date in words: exact at an event, and in round steps in between. */
+function shown(): number {
+  if (unit() === 'Ma' || section.stops.some((s) => s.t === t || s.before === t)) return t
+  const round = (v: number) => Math.round(v / section.step) * section.step
+  return unit() === 'yr' ? Math.max(section.newest, Math.min(section.oldest, LAST_YEAR - round(LAST_YEAR - t))) : round(t)
 }
-const periodAt = (v: number) => geology.periods[unit()].find(([, start]) => v <= (start as number))?.[0] as string
+const year = () => LAST_YEAR - Math.round(shown())
+const across = (v: number) => ((section.oldest - v) / span()) * 100
+function dateText(v = shown()): [string, string] {
+  if (unit() === 'yr') { const [n, era] = yearText(LAST_YEAR - Math.round(v)).split(' '); return [n, era] }
+  if (v < (unit() === 'ka' ? section.step : 0.5)) return ['Today', '']
+  return unit() === 'ka' ? [Math.round(v * 1000).toLocaleString('en'), 'years ago'] : [String(Math.round(v)), 'million years ago']
+}
+const bands = () => (unit() === 'yr' ? yearBands(section) : content.periods[unit()])
+const periodAt = (v: number) => (unit() === 'yr' ? '' : bands().find(([, start]) => v <= start)?.[0] ?? '')
 
 function drawHeader(): void {
   $('#topics summary').textContent = topic.title
   $('#topics ol').replaceChildren(...topicsFile.topics.map((x) => {
-    const li = make('li', x.title, x === topic ? 'here' : '')
-    li.append(make('span', x === topic ? 'Open now' : 'Planned'))
+    const li = make('li', '', x === topic ? 'here' : ''), first = TOPICS[x.id]?.sections[0], row = first ? make('a', x.title) : make('div', x.title)
+    if (row instanceof HTMLAnchorElement) row.href = `#${first.id}`
+    row.append(make('span', x === topic ? 'Open now' : first ? '' : 'Planned'))
+    li.append(row)
     return li
   }))
 }
@@ -72,7 +90,7 @@ function drawHeader(): void {
 function drawSections(): void {
   const nav = $('#sections')
   nav.replaceChildren(...topic.sections.map((s) => {
-    const a = make('a', 'tab' in s ? s.tab : s.title)
+    const a = make('a', 'tab' in s ? (s.tab as string) : s.title)
     a.href = `#${s.id}`
     if (s.id === section.id) a.setAttribute('aria-current', 'page')
     return a
@@ -84,10 +102,11 @@ function drawSections(): void {
 function drawTrack(): void {
   const track = $('#track'), width = track.clientWidth
   track.replaceChildren()
-  let from = 0
-  for (const [name, start, color] of geology.periods[unit()] as [string, number, string][]) {
+  let from = section.newest
+  for (const [name, start, color] of bands()) {
     if (from >= section.oldest) break
-    const end = Math.min(start, section.oldest), band = make('div', '', 'band'), share = (end - from) / section.oldest
+    if (start <= from) continue
+    const end = Math.min(start, section.oldest), band = make('div', '', 'band'), share = (end - from) / span()
     band.style.cssText = `left:${across(end)}%;width:${share * 100}%;background:${color}`
     const [r, g, b] = rgb(color)
     if (0.3 * r + 0.59 * g + 0.11 * b < 0.42) band.classList.add('dark')
@@ -97,9 +116,10 @@ function drawTrack(): void {
   }
   for (const s of section.stops) { const dot = make('i', '', 'tick'); dot.style.left = `${across(s.t)}%`; track.append(dot) }
   track.append(make('div', '', 'hand'))
-  track.setAttribute('aria-valuemin', '0')
+  track.setAttribute('aria-valuemin', String(section.newest))
   track.setAttribute('aria-valuemax', String(section.oldest))
-  $('#ends span').textContent = unit() === 'ka' ? `${section.oldest},000 years ago` : `${section.oldest} million years ago`
+  const [first, last] = $('#ends').children
+  first.textContent = dateText(section.oldest).join(' '); last.textContent = dateText(section.newest).join(' ').trim()
 }
 
 function drawEvent(): void {
@@ -111,10 +131,10 @@ function drawEvent(): void {
   for (const [id, i, word] of [['#back', older, 'Earlier'], ['#next', newer, 'Later']] as const) {
     const b = $<HTMLButtonElement>(id)
     b.disabled = i < 0
-    b.setAttribute('aria-label', i < 0 ? `${word}: no more events` : `${word}: ${claims[section.stops[i].claim].title}`)
+    b.setAttribute('aria-label', i < 0 ? `${word}: no more events` : `${word}: ${content.claims[section.stops[i].claim].title}`)
   }
   if (!stop) return
-  const c = claims[stop.claim]
+  const c = content.claims[stop.claim]
   if (box.dataset.claim === stop.claim) return
   box.dataset.claim = stop.claim
   const more = make('details', '', c.confidence.replace(' ', '-')), head = make('summary')
@@ -123,12 +143,24 @@ function drawEvent(): void {
   more.ontoggle = name
   more.append(head, make('p', c.text, 'phone-text'), make('p', c.reason))
   for (const e of c.evidence) {
-    const src = sources[e.source], q = make('blockquote', `“${e.quote}”`)
+    const src = content.sources[e.source], q = make('blockquote', `“${e.quote}”`)
     q.append(make('br'), link(`${src.cite} (${src.kind})`, src.url))
     more.append(q)
   }
   name()
-  box.replaceChildren(make('h2', c.title), ...(c.when === 'Today' || c.when === `About ${stop.t} million years ago` ? [] : [make('p', c.when, 'date')]), make('p', c.text, 'text'), more)
+  box.replaceChildren(make('h2', c.title), ...(c.when === 'Today' || c.when === `About ${stop.t} million years ago` || c.when === dateText(stop.t).join(' ') ? [] : [make('p', c.when, 'date')]), ...(stop.before === undefined ? [] : [compare(stop)]), make('p', c.text, 'text'), more)
+}
+
+/** Two buttons that move the map between the date before a change and the date after it. */
+function compare(stop: Stop): HTMLElement {
+  const box = make('div', '', 'compare')
+  for (const [word, at] of [['Before', stop.before!], ['After', stop.t]] as const) {
+    const b = make('button', `${word}, ${dateText(at).join(' ')}`)
+    b.type = 'button'; b.dataset.at = String(at)
+    b.onclick = () => { playing = false; travel({ ...globe.view }, at) }
+    box.append(b)
+  }
+  return box
 }
 
 /** The event before (-1) or after (1) the present moment. Events run from oldest to newest. */
@@ -163,6 +195,7 @@ function drawOptions(): void {
     label.append(input, make('span', text)); show.append(label)
   }
   kids.push(show)
+  if (topic.id !== 'geology') { kids.push(...about()); box.replaceChildren(...kids); return }
   const key = make('div', '', 'key')
   key.append(make('i'), ...['Deep sea', 'Shallow', 'Lowland', 'High', 'Highest'].map((x) => make('span', x)))
   kids.push(make('h3', 'What the colours mean'), key)
@@ -188,12 +221,32 @@ function drawOptions(): void {
   box.replaceChildren(...kids)
 }
 
+const words = (w: Words) => para(...w.map((x) => (typeof x === 'string' ? x : link(x.text, x.url))))
+function about(): Node[] {
+  const kids: Node[] = []
+  if (section.routes.length || has('roman-roads') || has('silk-roads')) {
+    const kinds: [string, string, boolean][] = [['forced', 'Forced movement', true], ['free', 'Movement by choice, or mostly so', true], ['spread', 'A spread or journey whose path is not known', true], ['land', 'Trade by land', false], ['sea', 'Trade by sea', false]]
+    const used = new Set<string>([...section.routes.map((r) => r.kind), ...(has('silk-roads') ? ['land', 'sea'] : [])]), list = make('ul', '', 'lines')
+    const row = (text: string, n: number, dashed = false) => { const li = make('li', text), i = make('i'); i.style.borderTop = `${Math.max(2, ROUTE_LOOKS[n][3])}px ${dashed ? 'dashed' : 'solid'} rgb(${ROUTE_LOOKS[n].slice(0, 3).map((v) => Math.round(v * 255))})`; li.prepend(i); list.append(li) }
+    kinds.forEach(([kind, text], i) => { if (used.has(kind)) row(text, i, kind === 'spread') })
+    if (has('roman-roads')) row('Roman main roads: thicker where the course is certain', 5)
+    kids.push(make('h3', 'Lines on the map'), list)
+  }
+  if (has('languages')) {
+    const list = make('ul', '', 'lines')
+    FAMILY_NAMES.forEach((name, i) => { const li = make('li', name), dot = make('i', '', 'dot'); dot.style.background = FAMILY_COLORS[i]; li.prepend(dot); list.append(li) })
+    kids.push(make('h3', 'Language families'), make('p', 'At an event, only the family it is about has a colour.'), list)
+  }
+  for (const a of content.about) kids.push(make('h3', a.title), ...a.text.map(words))
+  return kids
+}
+
 function nameSources(): HTMLElement {
   const more = make('details'), list = make('ul')
   more.append(make('summary', 'Mountains and lost oceans'), make('p', 'Continents and today’s oceans carry their modern names. Other names appear only from the time their source gives.'), list)
   for (const l of geology.labels.Ma as (Label & { evidence?: Evidence })[]) {
     if (!l.evidence) continue
-    const src = sources[l.evidence.source], li = make('li')
+    const src = content.sources[l.evidence.source], li = make('li')
     li.append(make('b', l.text), ` “${l.evidence.quote}” `, link(src.cite, src.url))
     list.append(li)
   }
@@ -217,17 +270,58 @@ function ride(): void {
 const rideWith = (view: number[], on: number[] | undefined, time: number) => { anchor = on && unit() === 'Ma' ? { place: view, on, t: time } : null }
 
 function openSection(id: string): void {
-  section = sections.find((s) => s.id === id) ?? sections[0]
-  playing = false; glide = null; t = section.start; untouched = true; chosen = section.stops.findIndex((s) => s.t === t)
+  topic = topicOf(id); content = TOPICS[topic.id]
+  section = content.sections.find((s) => s.id === id) ?? content.sections[0]
+  playing = false; glide = null; t = section.start; untouched = true; picked = ''; chosen = section.stops.findIndex((s) => s.t === t)
   globe.view = viewOf(section.view, section.on, t); rideWith(section.view, section.on, t)
   const tint = meta.groups.map((g) => (section.highlight.includes(g) ? COLORS[g] : PLAIN))
   globe.setLand(tint, tint.map((c) => mix(SEA, c, 0.36)))
   globe.mark(section.mark ? globe.relief.row(section.mark) : -1)
-  globe.setLabels(geology.labels[unit()] as Label[])
+  globe.mute = topic.id === 'geology' ? 0 : has('states') ? 0.8 : 0.55
+  globe.setLabels([...section.sites.map((s): Label => ({ text: s.name, kind: 'site', at: s.at, from: s.t + section.step / 2, to: s.to, claim: s.claim })), ...((content.labels[section.id] ?? content.labels[unit()] ?? []) as Label[])])
   $('#intro').textContent = section.intro
+  $('#event').dataset.claim = ''
   if (section.id === 'india') void Promise.all([rotation('muller2022'), rotation('merdith2021')]).then(() => { dirty = true })
-  drawSections(); drawTrack(); drawEvent(); drawOptions(); fit()
-  landscapes.want(t, 1)
+  document.body.dataset.topic = topic.id
+  drawHeader(); drawSections(); drawTrack(); drawEvent(); drawOptions(); fit()
+  void addLayers()
+  if (topic.id === 'geology') landscapes.want(t, 1)
+  dirty = true
+}
+
+/** Fetches what this section draws on the globe, and puts it there. */
+let finds: Dots | null = null
+async function addLayers(): Promise<void> {
+  const mine = section, drawn = drawnRoutes(section.routes), now = () => section === mine
+  globe.setDots(null, [], 0); globe.setRoutes(drawn)
+  if (has('states')) await states.open()
+  if (has('finds')) { finds ??= parseFinds(await get('sites.json')); if (now()) globe.setDots(finds, FIND, 7.5) }
+  if (has('languages')) { languages ??= parseLanguages(await get('languages.json')); if (now()) { globe.setDots(languages.dots, familyInks(), 6.5) } }
+  if (has('roman-roads') || has('silk-roads')) {
+    const file = await get('routes.json'), back = (y: number) => LAST_YEAR - y
+    if (now()) globe.setRoutes(join(mappedRoutes(file, [
+      ...(has('silk-roads') ? [{ name: 'silk-sea', t: back(-130), to: back(1500) }, { name: 'silk-land', t: back(-130), to: back(1500) }] : []),
+      ...(has('roman-roads') ? [{ name: 'roman-unsure', t: back(100), to: back(400) }, { name: 'roman-sure', t: back(100), to: back(400) }] : [])]), drawn))
+  }
+  dirty = true
+}
+
+/** The family an event is about stands out. Without one, the largest families have their own colours. */
+function familyInks(): Ink[] {
+  const one = section.stops[chosen]?.family, names = languages!.families.map(([name]) => name)
+  return Array.from({ length: 24 }, (_, i): Ink => {
+    if (one) return names[i] === one ? [...rgb('#ff6a3d'), 1] : [...rgb('#ffffff'), 0.28]
+    return i < FAMILY_COLORS.length ? [...rgb(FAMILY_COLORS[i]), 0.95] : [...rgb('#dfe7e6'), 0.75]
+  })
+}
+
+/** Glide to a view and a date. */
+function travel(to: View, time: number): void {
+  if (calm.matches) { t = time; globe.view = to } else {
+    const from = { ...globe.view }
+    from.lon = to.lon - (((to.lon - from.lon + 540) % 360) - 180)
+    glide = { from, to, t0: t, t1: time, began: performance.now() }
+  }
   dirty = true
 }
 
@@ -236,17 +330,13 @@ function flyTo(i: number): void {
   playing = false; chosen = i; untouched = false
   rideWith(stop.view, stop.on, stop.t)
   if (unit() === 'Ma') landscapes.want(stop.t)
-  if (calm.matches) { t = stop.t; globe.view = to } else {
-    const from = { ...globe.view }
-    from.lon = to.lon - (((to.lon - from.lon + 540) % 360) - 180)
-    glide = { from, to, t0: t, t1: stop.t, began: performance.now() }
-  }
-  drawEvent(); dirty = true
+  travel(to, stop.t)
+  drawEvent()
 }
 
 function setTime(v: number): void {
   glide = null; playing = false; untouched = false
-  t = Math.max(0, Math.min(section.oldest, v))
+  t = Math.max(section.newest, Math.min(section.oldest, v))
   dirty = true
 }
 
@@ -259,8 +349,10 @@ function apart(a: View, b: View): number {
 /** The event at this moment, if one is close and in view. Keeps the chosen one when two share a date. */
 function settle(): void {
   if (glide) return
-  const near = section.oldest * 0.012, off = (i: number) => Math.abs(section.stops[i].t - t)
+  const near = span() * 0.012, off = (i: number) => Math.abs(section.stops[i].t - t)
+  const { t: end, before } = section.stops[chosen] ?? { t: 0 } as Stop, comparing = before !== undefined && t <= before + near && t >= end - near
   const inView = (s: Stop) => { const v = viewOf(s.view, s.on, t); return apart(v, globe.view) < 30 + 60 * globe.view.zoom }
+  if (comparing) return
   let best = chosen >= 0 && off(chosen) <= near ? chosen : -1
   section.stops.forEach((s, i) => { if (off(i) <= near && inView(s) && (best < 0 || off(i) < off(best))) best = i })
   if (best !== chosen) { chosen = best; drawEvent() }
@@ -268,6 +360,12 @@ function settle(): void {
 
 function readout(): void {
   const box = $('#readout'), all = MODELS.map((m) => rotations[m.id])
+  if (topic.id !== 'geology') {
+    const state = has('states') ? states.shown.find((s) => s.name === picked) : undefined, life = state && states.life(picked)
+    box.textContent = life ? `${picked}${state.part ? ` (part of: ${state.part})` : ''}. On this map from ${yearText(life[0])} to ${life[1] >= LAST_YEAR ? 'today' : yearText(life[1])}.` : section.note
+    box.hidden = !box.textContent
+    return
+  }
   box.hidden = section.id !== 'india' || all.some((r) => !r)
   if (box.hidden) return
   const lats = all.map((r) => Math.round(r!.position(...DELHI, t)[0])).sort((a, b) => a - b), lo = lats[0], hi = lats[2]
@@ -288,7 +386,7 @@ function fit(): void {
 /** True when the relief on the globe is not yet the one for this date, and has not been for a moment. */
 let lateFrom = 0
 function isLate(): boolean {
-  if (glide || unit() !== 'Ma' || model !== 'scotese2018' || landscapes.sharp(t)) { lateFrom = 0; return false }
+  if (glide || (unit() === 'Ma' ? model !== 'scotese2018' || landscapes.sharp(t) : !has('states') || states.ready(year()))) { lateFrom = 0; return false }
   if (!lateFrom) { lateFrom = performance.now(); setTimeout(() => { dirty = true }, 350) }
   return performance.now() - lateFrom > 300
 }
@@ -296,19 +394,25 @@ function isLate(): boolean {
 function paint(): void {
   settle()
   if (!glide) ride()
-  const [big, small] = dateText(), v = shown(), track = $('#track')
+  const undated = section.stops[chosen]?.undated && Math.abs(section.stops[chosen].t - t) < 0.5
+  const [big, small] = undated ? ['No date', ''] : dateText(), v = shown(), track = $('#track'), period = periodAt(v)
   $('#when strong').textContent = big
-  $('#when span').textContent = small ? `${small}, ${periodAt(v)}` : ''
+  $('#when span').textContent = small && period ? `${small}, ${period}` : small
   $('#play').textContent = playing ? 'Pause' : 'Play'
   track.querySelector<HTMLElement>('.hand')!.style.left = `${across(t)}%`
   track.setAttribute('aria-valuenow', String(v)); track.setAttribute('aria-valuetext', `${big} ${small}`.trim())
   $('#intro').hidden = chosen >= 0 || !untouched
-  const unsure = unit() === 'Ma' && t > 320, late = isLate(), notice = $('#notice')
-  notice.hidden = !unsure && !late
-  if (late) notice.textContent = `${landscapes.stuck(t) ? 'The map for this date did not load. Trying again.' : 'The map for this date is still loading.'} The mountains and seas shown belong to another date.`
+  for (const b of document.querySelectorAll<HTMLElement>('.compare button')) b.setAttribute('aria-pressed', String(Math.abs(Number(b.dataset.at) - t) < 0.5))
+  const unsure = unit() === 'Ma' && t > 320, late = isLate(), noShore = unit() === 'ka' && v > 26, notice = $('#notice')
+  notice.hidden = !unsure && !late && !noShore
+  if (noShore) notice.textContent = 'Before 26,000 years ago you see today’s coasts.'
+  else if (late && has('states')) notice.textContent = 'The borders for this date are still loading. The map shows another date.'
+  else if (late) notice.textContent = `${landscapes.stuck(t) ? 'The map for this date did not load. Trying again.' : 'The map for this date is still loading.'} The mountains and seas shown belong to another date.`
   else if (unsure) notice.textContent = 'Before 320 million years ago, positions are much less certain.'
   readout()
-  if (unit() === 'ka') globe.draw({ map: 'coast', t })
+  globe.chosen = section.stops[chosen]?.claim ?? ''
+  if (has('languages') && languages) globe.setInks(familyInks())
+  if (unit() !== 'Ma') globe.draw({ map: 'coast', t, ice: unit() === 'ka' && v <= 26 ? v : 0, year: has('states') ? year() : undefined })
   else if (model === 'scotese2018') { landscapes.want(glide ? glide.t1 : t, playing ? 5 : 1); globe.draw({ map: 'relief', t }) }
   else globe.draw({ map: 'plain', t, rotations: rotations[model]! })
 }
@@ -321,11 +425,11 @@ function frame(now: number): void {
     const k = Math.min(1, (now - glide.began) / 1600), e = k * k * (3 - 2 * k), lerp = (a: number, b: number) => a + (b - a) * e
     t = lerp(glide.t0, glide.t1)
     globe.view = { lat: lerp(glide.from.lat, glide.to.lat), lon: lerp(glide.from.lon, glide.to.lon), zoom: lerp(glide.from.zoom, glide.to.zoom) }
-    if (k === 1) glide = null
+    if (k === 1) { t = glide.t1; globe.view = glide.to; glide = null }
     dirty = true
   } else if (playing) {
-    if (unit() === 'ka' || model !== 'scotese2018' || landscapes.sharp(t)) t = Math.max(0, t - (section.oldest / 30) * dt) // waits for a map that is still loading
-    if (t === 0) playing = false
+    if (unit() === 'Ma' ? model !== 'scotese2018' || landscapes.sharp(t) : !has('states') || states.ready(year())) t = Math.max(section.newest, t - (span() / 30) * dt) // waits for a map that is still loading
+    if (t <= section.newest) playing = false
     dirty = true
   }
   if (dirty) { dirty = false; paint() }
@@ -349,26 +453,32 @@ async function setModel(id: ModelId): Promise<void> {
 }
 
 function listen(): void {
-  const track = $('#track'), at = (e: PointerEvent) => { const r = track.getBoundingClientRect(); return (1 - (e.clientX - r.left) / r.width) * section.oldest }
+  const track = $('#track'), at = (e: PointerEvent) => { const r = track.getBoundingClientRect(); return section.oldest - ((e.clientX - r.left) / r.width) * span() }
   let moved = false, from = 0
   track.addEventListener('pointerdown', (e) => { track.setPointerCapture(e.pointerId); moved = false; from = e.clientX })
   track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId) && (moved || Math.abs(e.clientX - from) > 3)) { moved = true; setTime(at(e)) } })
   track.addEventListener('pointerup', (e) => {
     if (moved) return
-    const v = at(e), reach = (10 / track.clientWidth) * section.oldest
+    const v = at(e), reach = (10 / track.clientWidth) * span()
     const hit = section.stops.reduce((best, s, i) => (Math.abs(s.t - v) < reach && (best < 0 || Math.abs(s.t - v) < Math.abs(section.stops[best].t - v)) ? i : best), -1)
     if (hit >= 0) flyTo(hit); else setTime(v)
   })
   track.addEventListener('keydown', (e) => {
-    const small = unit() === 'ka' ? 0.5 : 1, step: Record<string, number> = { ArrowLeft: small, ArrowRight: -small, ArrowUp: -small, ArrowDown: small, PageUp: -small * 10, PageDown: small * 10, Home: 1e4, End: -1e4 }
+    const small = unit() === 'yr' && span() > 1000 ? 10 : section.step, step: Record<string, number> = { ArrowLeft: small, ArrowRight: -small, ArrowUp: -small, ArrowDown: small, PageUp: -small * 10, PageDown: small * 10, Home: 1e6, End: -1e6 }
     if (step[e.key] === undefined) return
     e.preventDefault(); setTime(t + step[e.key])
   })
   $('#back').addEventListener('click', () => { const i = nextStop(-1); if (i >= 0) flyTo(i) })
   $('#next').addEventListener('click', () => { const i = nextStop(1); if (i >= 0) flyTo(i) })
-  $('#play').addEventListener('click', () => { glide = null; untouched = false; if (!playing && t === 0) { const [lat, lon, zoom] = section.wide ?? section.view; t = section.oldest; globe.view = { lat, lon, zoom }; anchor = null } playing = !playing; dirty = true })
+  $('#play').addEventListener('click', () => { glide = null; untouched = false; if (!playing && t <= section.newest) { const [lat, lon, zoom] = section.wide ?? section.view; t = section.oldest; globe.view = { lat, lon, zoom }; anchor = null } playing = !playing; dirty = true })
+  globe.onTap = (place, claim) => {
+    const i = claim ? section.stops.findIndex((s) => s.claim === claim) : -1
+    if (i >= 0) { flyTo(i); return }
+    if (!place || !has('states')) return
+    picked = states.pick(...place)?.name ?? ''; dirty = true
+  }
   globe.onDrag = () => { if (glide) { t = glide.t1; glide = null } dirty = true }
-  addEventListener('hashchange', () => { if (sections.some((s) => `#${s.id}` === location.hash)) openSection(location.hash.slice(1)) })
+  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (Object.values(TOPICS).some((x) => x.sections.some((s) => s.id === id))) { $<HTMLDetailsElement>('#topics').open = false; openSection(id) } })
   addEventListener('click', (e) => { const menu = $<HTMLDetailsElement>('#topics'); if (!menu.contains(e.target as Node)) menu.open = false })
   addEventListener('keydown', (e) => { if (e.key === 'Escape') $<HTMLDetailsElement>('#topics').open = false })
   new ResizeObserver(() => { globe.resize(); fit(); drawTrack(); dirty = true }).observe($('#globe'))
@@ -381,8 +491,9 @@ async function start(): Promise<void> {
   const [m, table, pieces, turns, outline] = (await Promise.all(['geology', 'landscape', 'carriers', 'rotations-scotese2018', 'outline'].map((n) => get(`${n}.json`)))) as [Meta, Table, ...{ base64: string }[]]
   meta = m
   rotations.scotese2018 = new Rotations(parseRotations(unpack(turns)), table)
+  states = new States(small || devicePixelRatio * innerWidth < 1500 ? 2048 : 4096, get, () => { dirty = true })
   globe = new Globe($('#globe'), $('#labels'), {
-    pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, today: await today,
+    pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, today: await today, states, routeInks: ROUTE_LOOKS,
     colors: { sea: SEA, line: rgb('#a5dbe0'), drowned: rgb('#f5a13b'), faint: rgb('#1d3b33'), strong: rgb('#c8230f') },
   })
   globe.avoid = [$('#brand'), $('#sections'), $('#open-options'), $('#card'), $('#time')]
@@ -394,7 +505,6 @@ async function start(): Promise<void> {
   dirty = true
 }
 
-drawHeader()
 start().catch((err: unknown) => {
   console.error(err)
   $('#intro').textContent = 'The globe could not start. It needs a browser with WebGL 2, and the map files must finish loading. Reload the page to try again.'

@@ -13,13 +13,16 @@
         "Show ice sheets on the coastline map (no dataset chosen yet)",
         "Get a geologist to read the text"
       ] },
-    { "id": "people", "title": "Human evolution and migration", "status": "planned",
+    { "id": "people", "title": "Human evolution and migration", "status": "in progress",
       "sections": [
-        { "id": "origins", "title": "African origins of Homo sapiens", "status": "planned" },
-        { "id": "migration", "title": "Human migration across continents", "status": "planned" },
-        { "id": "settlements", "title": "Early settlements and Indigenous populations", "status": "planned" },
-        { "id": "forced-migration", "title": "Voluntary and forced migrations", "status": "planned" }
-      ], "todo": [] },
+        { "id": "origins", "title": "African origins of Homo sapiens", "tab": "Origins", "status": "built" },
+        { "id": "migration", "title": "Human migration across continents", "tab": "Migration", "status": "built" },
+        { "id": "settlements", "title": "Early settlements and Indigenous populations", "tab": "Settlements", "status": "built" },
+        { "id": "forced-migration", "title": "Voluntary and forced migrations", "tab": "Modern migrations", "status": "built" }
+      ], "todo": [
+        "Get an archaeologist to read the text",
+        "Show the ice sheets of the last ice age"
+      ] },
     { "id": "genetics", "title": "Population genetics", "status": "planned",
       "sections": [
         { "id": "ancient-dna", "title": "Ancient DNA research", "status": "planned" },
@@ -27,20 +30,27 @@
         { "id": "relationships", "title": "Genetic relationships between populations", "status": "planned" },
         { "id": "migration-evidence", "title": "Historical migration evidence", "status": "planned" }
       ], "todo": [] },
-    { "id": "politics", "title": "Civilizations and political history", "status": "planned",
+    { "id": "politics", "title": "Civilizations and political history", "status": "in progress",
       "sections": [
-        { "id": "ancient", "title": "Ancient civilizations", "status": "planned" },
-        { "id": "empires", "title": "Kingdoms, dynasties and empires", "status": "planned" },
-        { "id": "rulers", "title": "Rulers and territorial changes", "status": "planned" },
-        { "id": "wars", "title": "Wars, colonisation and independence", "status": "planned" },
-        { "id": "countries", "title": "Formation of modern countries", "status": "planned" }
-      ], "todo": [] },
-    { "id": "culture", "title": "Cultural evolution", "status": "planned",
+        { "id": "ancient", "title": "Ancient civilizations", "tab": "Ancient", "status": "built" },
+        { "id": "empires", "title": "Kingdoms, dynasties and empires", "tab": "Empires", "status": "built" },
+        { "id": "rulers", "title": "Rulers and territorial changes", "tab": "Rulers", "status": "built" },
+        { "id": "wars", "title": "Wars, colonisation and independence", "tab": "Wars and colonies", "status": "built" },
+        { "id": "countries", "title": "Formation of modern countries", "tab": "Countries", "status": "built" }
+      ], "todo": [
+        "Get a historian to read the text",
+        "Find better borders for Africa, the Americas and Australia before 1800",
+        "Correct known mistakes in the border data (the app points out the ones we found)"
+      ] },
+    { "id": "culture", "title": "Cultural evolution", "status": "in progress",
       "sections": [
-        { "id": "languages", "title": "Languages", "status": "planned" },
-        { "id": "religions", "title": "Religions", "status": "planned" },
-        { "id": "trade", "title": "Trade routes", "status": "planned" },
-        { "id": "exchange", "title": "Cultural exchange", "status": "planned" }
-      ], "todo": [] }
+        { "id": "languages", "title": "Languages", "status": "built" },
+        { "id": "religions", "title": "Religions", "status": "built" },
+        { "id": "trade", "title": "Trade routes", "tab": "Trade", "status": "built" },
+        { "id": "exchange", "title": "Cultural exchange", "tab": "Exchange", "status": "built" }
+      ], "todo": [
+        "Get experts to read the text",
+        "Look for a reliable map of religions over time"
+      ] }
   ]
 }

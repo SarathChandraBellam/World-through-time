@@ -4,19 +4,22 @@ An interactive globe for exploring how the Earth, and later its people, changed 
 
 This is a personal, non-commercial project. No geologist, historian or community representative has reviewed it.
 
-## What works now: Geological evolution
+## What works now
 
-| Section | What you can do |
+Four of the five topics have a first version. Population genetics is planned.
+
+| Topic | Sections |
 |---|---|
-| Pangaea | Watch the supercontinent form and split, from 340 million years ago to today |
-| Gondwana | Follow the southern continents from 540 million years ago |
-| India's journey | Track India from the far south to Asia, with its latitude in three models and its speed |
-| Mountains | See the Himalayas, Tibet, the Andes, the Rockies, the Alps and the old Pangaean mountains rise |
-| Coastlines | Watch the sea rise over the last 26,000 years and cut six land bridges |
+| Geological evolution | Pangaea, Gondwana, India's journey, mountains, and coastlines after the last ice age |
+| Human evolution and migration | African origins, migration across continents, early settlements, voluntary and forced migrations |
+| Civilizations and political history | Ancient civilizations, empires, rulers, wars and colonies, modern countries |
+| Cultural evolution | Languages, religions, trade routes, cultural exchange |
 
-The globe shows mountains, lowlands, shallow seas and deep ocean for each time. **Map options** switches to two plainer maps from other teams, for comparison.
-
-Every event shows its date, how sure we are and why, and an exact quote with a link to the source.
+- Drag the timeline or press **Play** to move through time.
+- Use the arrows to go from event to event. Every event shows its date, how sure we are and why, and an exact quote with a link to the source.
+- **Before** and **After** compare the borders around an event.
+- Tap a state to see its name and how long it is on the map. Tap a named dot to open its event.
+- **Map options** explains the colours and lists the data. For geology it also switches to two plainer maps from other teams.
 
 ## Run it
 
@@ -36,16 +39,20 @@ The built site is only static files, so any web host works. It needs a browser w
 
 | Path | What it holds |
 |---|---|
-| `src/content/geology.json` | Events, quotes, sources, sections, map labels and geological periods |
+| `src/content/geology.json`, `people.json`, `politics.json`, `culture.json` | Events, quotes, sources, sections, dots and routes, one file for each topic |
 | `src/content/topics.json` | Topic list and progress, used by the app and by STATUS.md |
 | `src/globe.ts`, `src/shaders.ts` | Draw the globe with three.js. Plates move on the graphics card |
 | `src/landscapes.ts` | Loads the relief maps as they are needed |
+| `src/content.ts` | The shape of the topic files, and how their dates become timeline positions |
+| `src/states.ts` | Paints the states of a year onto the globe |
+| `src/overlays.ts` | Dots and routes |
 | `src/plates.ts` | Reads the plate files and does the rotation maths |
-| `public/data/` | Map data made by the two scripts below |
+| `public/data/` | Map data made by the three scripts below |
 | `tools/build_landscapes.py` | Rebuilds the relief maps and the pieces that carry them |
 | `tools/build_geology.py` | Rebuilds the plain outlines and the coastline map |
+| `tools/build_history.py` | Rebuilds the states, dated finds, languages and mapped roads |
 
-Both scripts list their downloads at the top of the file.
+The scripts list their downloads at the top of the file.
 
 The tests compare plate positions with the [GPlates web service](https://gws.gplates.org) at five dates in all three models. They must match to within 0.5 degrees; the largest difference now is 0.002.
 
@@ -58,6 +65,8 @@ The tests compare plate positions with the [GPlates web service](https://gws.gpl
 
 ## Known limits
 
+### Geology
+
 - Old heights and shorelines are **one team's estimate** (Scotese and Wright). Small details can be wrong.
 - There is one relief map for every 5 million years. The steps between are our own blend, not data. Where plates collide, the blend can look smeared.
 - The two plain maps show **today's outlines** moved with the plates, without mountains or old shorelines.
@@ -65,6 +74,18 @@ The tests compare plate positions with the [GPlates web service](https://gws.gpl
 - Before about 320 million years ago, positions are much less certain.
 - The two plain maps come from related research. They mostly differ in where the continents sat on the globe, not in how they sat next to each other.
 - The coastline map moves in 500-year steps with cells a few kilometres wide, and does not show ice sheets.
+
+### People, politics and culture
+
+- **Borders are approximate.** Land without colour was not empty: the border data has no state there. This affects Africa, the Americas and Australia most.
+- The border data has mistakes, for example some countries that appear a few years late. The app points out the ones we found, in the events and under **Map options**. We did not change the data.
+- Modern borders in dispute follow the data, not a view of ours.
+- The border data counts an occupied country as part of the occupier. Czechoslovakia, for example, is Soviet on the map from 1969 to 1991.
+- Small dots show where someone has dug and dated a find. They do not show where everyone lived.
+- Shoreline maps begin 26,000 years ago. Before that you see today's coasts.
+- Dashed lines and arrows are drawn by us. They show a direction, not a path. Only the Roman roads and the Silk Roads come from research data.
+- Each language is one dot where it is spoken today or was spoken recently. The dots do not move with the date.
+- We found no reliable map of religions over time, so religions are shown as places.
 
 ## Data credits
 
@@ -77,6 +98,11 @@ The tests compare plate positions with the [GPlates web service](https://gws.gpl
 | [Merdith and others 2021, v1.2.4](https://zenodo.org/records/13635864) | CC BY 4.0 | Rotations sampled every 5 million years |
 | [De Groeve and others 2022, coastline age](https://doi.org/10.21942/uva.17215094.v1) | CC BY 4.0 | Resampled to two image sizes |
 | [Macrostrat](https://macrostrat.org) period dates and colours | CC BY 4.0 | None |
+| [Cliopatria v0.2.2](https://zenodo.org/records/24518977) states | CC BY 4.0 | Shapes simplified to about 11 km, groupings that repeat their members left out |
+| [p3k14c 2025.07](https://zenodo.org/records/16394072) dated finds | CC0 | Dates calibrated with [IntCal20](https://doi.org/10.1017/RDC.2020.41) and grouped in quarter-degree cells |
+| [Glottolog 5.3](https://zenodo.org/records/24104033) languages | CC BY 4.0 | One point for each language |
+| [Itiner-e](https://itiner-e.org) Roman roads | CC BY 4.0 | Main roads only, shapes simplified ([known errors](https://doi.org/10.5281/zenodo.25176411)) |
+| [Silk Roads, Kovács after Williams and OWTRAD](https://zenodo.org/records/22734751) | CC BY 4.0 | Shapes simplified |
 | [Natural Earth](https://www.naturalearthdata.com) countries, coasts and ice | Public domain | Coasts cut up by plate. Countries used only to colour each piece by modern continent |
 
 The typeface is Geologica (SIL Open Font License).
