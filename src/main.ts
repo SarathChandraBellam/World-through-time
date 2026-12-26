@@ -437,7 +437,9 @@ function resting(ms: number): void {
   if (ms) { void line.offsetWidth; line.style.animation = `rest ${ms}ms linear` }
 }
 /** The wait at an event, from the length of the text on the card. Small screens show only the title until someone asks for more. */
-const reading = () => { const c = section.stops[chosen] && content.claims[section.stops[chosen].claim]; return c && brief.matches ? 5500 : c ? Math.max(4200, Math.min(11000, 1800 + (c.title.length + c.text.length + (c.views ?? []).reduce((n, v) => n + v.text.length, 0)) * 34)) : 0 }
+/** On the geology page the story is hidden for now, so Play only pauses briefly at each event. */
+const storyShown = () => getComputedStyle($('#card')).display !== 'none'
+const reading = () => { if (!storyShown()) return section.stops[chosen] ? 1600 : 0; const c = section.stops[chosen] && content.claims[section.stops[chosen].claim]; return c && brief.matches ? 5500 : c ? Math.max(4200, Math.min(11000, 1800 + (c.title.length + c.text.length + (c.views ?? []).reduce((n, v) => n + v.text.length, 0)) * 34)) : 0 }
 
 function setTime(v: number): void {
   halt(); untouched = false
@@ -481,8 +483,9 @@ function readout(): void {
 
 /** Tells the globe how much room the panels leave. */
 function fit(): void {
-  if (!phone.matches) document.documentElement.style.setProperty('--head', `${Math.round($('header').getBoundingClientRect().bottom + 16)}px`)
+  document.documentElement.style.setProperty('--head', `${Math.round($('header').getBoundingClientRect().bottom + (phone.matches ? 6 : 16))}px`)
   const time = $('#time').getBoundingClientRect(), card = $('#card').getBoundingClientRect()
+  if (phone.matches && !storyShown()) { globe.frame = { left: 8, right: 8, top: $('#when').getBoundingClientRect().bottom + 6, bottom: innerHeight - time.top + 6, grow: 0.94 }; return }
   // The whole globe, with its haze, always fits in the space beside the story and above the timeline. It never depends on how long the text is.
   globe.frame = phone.matches
     ? { left: 8, right: 8, top: $('header').getBoundingClientRect().bottom + 4, bottom: innerHeight - time.top + 4, grow: 0.92 }

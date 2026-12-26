@@ -218,3 +218,13 @@ body.busy, body.busy * { cursor: progress; }
 @media (min-width: 761px) and (max-width: 1000px) { :root { --story: 340px; } h1 { font-size: 23px; } }
 @media (max-height: 560px) and (min-width: 761px) { #when strong { font-size: 36px; } }
 #when span, #when strong { text-shadow: 0 0 6px var(--page), 0 0 2px var(--page); }
+
+/* Geology, for now: no story text. The globe sits in the middle of the screen, the date in the free space on the left. */
+body[data-topic='geology'] #card { display: none; }
+body[data-topic='geology'] #when { left: 28px; top: var(--head, 200px); }
+body[data-topic='geology'] #time { left: 28px; }
+@media (max-width: 760px) {
+  body[data-topic='geology'] #when { left: 16px; top: var(--head); }
+  body[data-topic='geology'] #zoom { top: var(--head); }
+  body[data-topic='geology'] #time { left: 14px; top: auto; bottom: 14px; }
+}
