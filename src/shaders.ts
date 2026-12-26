@@ -90,7 +90,7 @@ void main() {
 export const pieceFragment = /* glsl */ `${head}${spot}${photo}${relief}${light}
 uniform vec3 cameraPosition; uniform float today; in vec3 vA, vB, vNow, vPos; in float vKind; out vec4 color;
 void main() {
-  vec2 a = look(mapA, spot(vA)), b = look(mapB, spot(vB)), g = vKind > 254.5 ? mix(a, b, blend) : settle(a, b); vec3 c = tint(g);
+  Spot sa = spot(vA), sb = spot(vB); vec2 a = look(mapA, sa), b = blend > 0.0 ? look(mapB, sb) : a, g = vKind > 254.5 ? mix(a, b, blend) : settle(a, b); vec3 c = tint(g);
   if (today > 0.0) c = mix(c, photo(spot(vNow)), today);
   vec3 n = normalize(vPos);
   color = vec4(light(c, n, normalize(cameraPosition - n), 1.0 - smoothstep(SEA - 0.01, SEA, g.x)), vKind > 254.5 ? 1.0 : smoothstep(0.0, 200.0, vKind));
@@ -142,7 +142,7 @@ float dry(ivec2 p, ivec2 size) {
 }
 void main() {
   vec3 n = normalize(vPos), v = vec3(n.x, -n.z, n.y); float lat = asin(clamp(v.z, -1.0, 1.0)), lon = atan(v.y, v.x), wet = 1.0; vec3 c = sea; Spot here = spot(v);
-  if (mode == 0) { vec2 g = settle(look(mapA, here), look(mapB, here)); c = tint(g); wet = 1.0 - smoothstep(SEA - 0.01, SEA, g.x); if (today > 0.0) c = mix(c, photo(here), today); }
+  if (mode == 0) { vec2 a = look(mapA, here), g = blend > 0.0 ? settle(a, look(mapB, here)) : a; c = tint(g); wet = 1.0 - smoothstep(SEA - 0.01, SEA, g.x); if (today > 0.0) c = mix(c, photo(here), today); }
   if (mode == 2) { c = photo(here); wet = smoothstep(0.03, 0.1, c.b - max(c.r, c.g * 0.9)); }
   vec2 deg = degrees(vec2(lon, lat)); float lonWidth = min(fwidth(deg.x), fwidth(mod(deg.x + 360.0, 360.0)));
   float meridian = abs(deg.y) > 80.0 ? 0.0 : rule(deg.x, 30.0, lonWidth);

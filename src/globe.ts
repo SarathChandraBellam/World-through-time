@@ -256,8 +256,10 @@ export class Globe {
   /** Draws one picture. Returns how many milliseconds to wait before the next one, or Infinity when nothing on the globe is moving. */
   draw(s: Scene): number {
     const u = this.uniforms, relief = s.map === 'relief', pair = relief ? this.landscapes.pair(s.t) : null
-    u.mode.value = relief ? 0 : s.map === 'plain' ? 1 : 2
-    this.pieces.visible = relief
+    const now = relief && s.t === 0 // today the photo covers everything, so the old landscape is not worked out at all
+    u.mode.value = relief && !now ? 0 : s.map === 'plain' ? 1 : 2
+    this.pieces.visible = relief && !now
+    if (now) u.coastStep.value = 0
     this.lines.visible = this.outline && s.map === 'relief' && s.t > 0
     if (this.plain) this.plain.visible = s.map === 'plain'
     if (pair) { u.mapA.value = pair.a; u.mapB.value = pair.b; u.timeA.value = pair.ta; u.timeB.value = pair.tb; u.blend.value = pair.mix }
