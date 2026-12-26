@@ -6,8 +6,25 @@
 <title>World Through Time</title>
 <meta name="claude:search" content="A full-screen interactive globe with a time slider and four topics. Geology: Pangaea and Gondwana break apart, India hits Asia, the Himalayas rise, coastlines flood after the ice age. People: Homo sapiens fossils, migration out of Africa, early settlements, forced and free migrations. Politics: ancient civilizations, empires, rulers, wars, colonies and modern countries, with borders for each year and before and after buttons. Culture: languages, first beliefs such as nature and spirit worship, world religions and how they spread, trade routes, cultural exchange. Play is a guided journey with moving arrows. Each event shows its source, a quote and how sure we are. Disputed events show the competing views. A world history atlas on a realistic satellite globe with a white background, plus four other colour sets.">
 <meta name="theme-color" content="#ffffff">
+<script>
+  // The first map files start downloading with the page, not after the script. The script picks them up from here.
+  window.early = Object.fromEntries(['geology.json', 'landscape.json', 'carriers.json', 'rotations-scotese2018.json', 'outline.json', 'photo/tiles.json', 'photo/base-small.webp'].map((n) => [n, fetch('data/' + n)]))
+</script>
+<style>
+  /* Shown at once, before the script arrives, and taken away when the globe is drawn. */
+  #loading { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 18px; background: #fff; color: #12242e; font: 400 15px/1.4 system-ui, sans-serif; transition: opacity .5s ease; }
+  #loading.gone { opacity: 0; pointer-events: none; }
+  #loading .ball { width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9cc6e4, #2f6ea3 55%, #0c1f48); box-shadow: 0 0 0 8px #4d95c41f, 0 0 40px #4d95c455; animation: spin 2.4s ease-in-out infinite alternate; }
+  #loading b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  #loading .bar { width: 180px; height: 4px; border-radius: 2px; background: #dfe9ef; overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; width: calc(var(--done, .06) * 100%); background: #0b63b0; transition: width .3s ease; }
+  #loading small { color: #4a606b; font-size: 13px; min-height: 1.4em; }
+  @keyframes spin { to { box-shadow: 0 0 0 14px #4d95c40f, 0 0 60px #4d95c455; } }
+  @media (prefers-reduced-motion: reduce) { #loading .ball { animation: none; } }
+</style>
 </head>
 <body>
+<div id="loading" role="status" aria-live="polite"><div class="ball"></div><b>World Through Time</b><div class="bar"><i></i></div><small>Loading the globe</small></div>
 <main>
   <div id="globe" tabindex="0" role="application" aria-label="Globe. Drag to turn it, pinch or scroll to zoom. Arrow keys and plus or minus also work."></div>
   <div id="labels" aria-hidden="true"></div>
@@ -33,6 +50,11 @@
   <button id="play" type="button"></button>
   <div id="track" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="Time"></div>
   <div id="ends"><span></span><span></span><span>Today</span></div>
+</div>
+<div id="zoom" role="group" aria-label="Zoom">
+  <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+  <button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+  <button id="zoom-fit" type="button" aria-label="Show the whole globe" title="Show the whole globe">Fit</button>
 </div>
 <aside id="options" popover aria-label="Map options"></aside>
 <script type="module" src="/src/main.ts"></script>

@@ -16,6 +16,7 @@ Four of the five topics have a first version. Population genetics is planned.
 | Cultural evolution | Languages, first beliefs (burials, spirits, nature worship), world religions, how religions spread, trade routes, cultural exchange |
 
 - Drag the timeline to move through time, or press **Play** for a guided journey. It moves from event to event, draws arrows from place to place, and waits while you read. Opening **Evidence** or **Read more** pauses it.
+- Play never changes the size of the globe. Zoom with **+** and **−**, a scroll or a pinch, and **Fit** shows the whole globe again. Events with a close-up have a **Zoom in here** button.
 - Zoom in to see more detail. The globe is a NASA satellite picture; sharper pieces load only where you look.
 - Use the arrows to go from event to event. Every event shows its date, how sure we are and why, and an exact quote with a link to the source.
 - Debated events show **Where experts disagree**: the main views, each with its source.

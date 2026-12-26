@@ -1,10 +1,7 @@
 import '@fontsource-variable/geologica/wght.css'
 import './style.css'
 import { placeOf, prepare, timeAt, yearBands, yearText, LAST_YEAR, type Layer, type Stop, type Topic, type Unit, type Words, type Evidence } from './content.ts'
-import culture from './content/culture.json'
 import geology from './content/geology.json'
-import people from './content/people.json'
-import politics from './content/politics.json'
 import topicsFile from './content/topics.json'
 import { Globe, type Label, type Rgb, type View } from './globe.ts'
 import { Landscapes, ages, picture, LAND_COLORS, SEA_COLORS } from './landscapes.ts'
@@ -48,8 +45,12 @@ const FAMILY_COLORS = ['#e2574c', '#f0a23a', '#3f7fd0', '#f7d154', '#4fb36b', '#
 /** The same families in words, in the order of the data. */
 const FAMILY_NAMES = ['Austronesian', 'Atlantic-Congo, without Bantu', 'Indo-European', 'Bantu', 'Sino-Tibetan', 'Afro-Asiatic', 'Trans-New Guinea', 'Pama-Nyungan (Australia)', 'Sign languages, of many families', 'Languages with no known relatives', 'Otomanguean (Mexico)', 'Austroasiatic', 'Tai-Kadai', 'Dravidian']
 
-const TOPICS: Record<string, Topic> = { geology: prepare(geology), people: prepare(people), politics: prepare(politics), culture: prepare(culture) }
-const topicOf = (id: string) => topicsFile.topics.find((x) => x.sections.some((s) => s.id === id) && TOPICS[x.id]) ?? topicsFile.topics[0]
+/** Geology comes with the page. The other topics load when someone opens them, so the first visit downloads less. */
+const TOPICS: Record<string, Topic> = { geology: prepare(geology) }
+const LATER: Record<string, () => Promise<{ default: unknown }>> = { people: () => import('./content/people.json'), politics: () => import('./content/politics.json'), culture: () => import('./content/culture.json') }
+const built = (x: (typeof topicsFile.topics)[number]) => x.sections.filter((s) => s.status === 'built')
+const topicOf = (id: string) => topicsFile.topics.find((x) => built(x).some((s) => s.id === id)) ?? topicsFile.topics[0]
+async function loadTopic(id: string): Promise<void> { if (!TOPICS[id] && LATER[id]) TOPICS[id] = prepare((await LATER[id]()).default) }
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), phone = matchMedia('(max-width: 760px)'), brief = matchMedia('(max-width: 760px), (max-height: 520px)')
 const data = (name: string) => `${import.meta.env.BASE_URL}data/${name}`
 
@@ -57,7 +58,9 @@ let topic = topicsFile.topics[0], content = TOPICS.geology, section = content.se
 /** The place the view rides with as time moves, and the last time it was moved for. */
 let anchor: { place: number[]; on: number[]; t: number } | null = null
 /** A move to a view and a date. `k` runs from 0 to 1. `via` is a date to stop at on the way, for a before-and-after. With `loose`, someone has taken hold of the globe, so only the date moves. */
-let glide: { from: View; to: View; t0: number; t1: number; via?: number; k: number; ms: number; lift: number; loose: boolean } | null = null
+let glide: { from: View; to: View; t0: number; t1: number; via?: number; k: number; ms: number; zoomed: boolean; loose: boolean } | null = null
+/** The zoom that the + and - and Fit buttons are easing towards. */
+let zoomGoal: number | null = null
 /** While playing: the moment to move on to the next event. */
 let leave = 0
 let globe: Globe, landscapes: Landscapes, states: States, meta: Meta, languages: Languages | null = null
@@ -87,7 +90,7 @@ const periodAt = (v: number) => (unit() === 'yr' ? '' : periods().find(([, start
 function drawHeader(): void {
   $('#topics summary').textContent = topic.title
   $('#topics ol').replaceChildren(...topicsFile.topics.map((x) => {
-    const li = make('li', '', x === topic ? 'here' : ''), first = TOPICS[x.id]?.sections[0], row = first ? make('a', x.title) : make('div', x.title)
+    const li = make('li', '', x === topic ? 'here' : ''), first = built(x)[0], row = first ? make('a', x.title) : make('div', x.title)
     if (row instanceof HTMLAnchorElement) row.href = `#${first.id}`
     row.append(make('span', x === topic ? 'Open now' : first ? '' : 'Planned'))
     li.append(row)
@@ -160,7 +163,9 @@ function drawEvent(): void {
   const debate = c.views?.length ? make('div', '', 'views') : null
   debate?.append(make('h3', 'Where experts disagree'), ...c.views!.map((v) => para(make('b', `${v.name}: `), `${v.text} `, link(content.sources[v.source].cite, content.sources[v.source].url))))
   if (debate) more.querySelector('.phone-text')!.after(debate.cloneNode(true))
-  box.replaceChildren(make('h2', c.title), ...(c.when === 'Today' || c.when === `About ${stop.t} million years ago` || c.when === dateText(stop.t).join(' ') ? [] : [make('p', c.when, 'date')]), ...(stop.before === undefined ? [] : [compare(stop)]), make('p', c.text, 'text'), ...(debate ? [debate] : []), more)
+  const close = stop.view[2] < 0.7 ? make('button', 'Zoom in here', 'closer') : null
+  if (close) { close.type = 'button'; close.onclick = () => { halt(); const i = section.stops.indexOf(stop); chosen = i; travel(viewOf(stop.view, stop.on, stop.t), stop.t, 1400, undefined, true) } }
+  box.replaceChildren(make('h2', c.title), ...(c.when === 'Today' || c.when === `About ${stop.t} million years ago` || c.when === dateText(stop.t).join(' ') ? [] : [make('p', c.when, 'date')]), ...(stop.before === undefined ? [] : [compare(stop)]), make('p', c.text, 'text'), ...(debate ? [debate] : []), more, ...(close ? [close] : []))
 }
 
 /** Two buttons that move the map between the date before a change and the date after it. */
@@ -285,7 +290,7 @@ function about(): Node[] {
 function nameSources(): HTMLElement {
   const more = make('details'), list = make('ul')
   more.append(make('summary', 'Mountains and lost oceans'), make('p', 'Continents and today’s oceans carry their modern names. Other names appear only from the time their source gives.'), list)
-  for (const l of geology.labels.Ma as (Label & { evidence?: Evidence })[]) {
+  for (const l of TOPICS.geology.labels.Ma as (Label & { evidence?: Evidence })[]) {
     if (!l.evidence) continue
     const src = content.sources[l.evidence.source], li = make('li')
     li.append(make('b', l.text), ` “${l.evidence.quote}” `, link(src.cite, src.url))
@@ -310,11 +315,18 @@ function ride(): void {
 }
 const rideWith = (view: number[], on: number[] | undefined, time: number) => { anchor = on && unit() === 'Ma' ? { place: view, on, t: time } : null }
 
+/** Opens a section, loading its topic first if needed. */
+async function go(id: string): Promise<void> {
+  const wanted = topicOf(id)
+  if (!TOPICS[wanted.id]) { document.body.classList.add('busy'); try { await loadTopic(wanted.id) } finally { document.body.classList.remove('busy') } }
+  if (location.hash.slice(1) === id || !id) openSection(id)
+}
+
 function openSection(id: string): void {
   topic = topicOf(id); content = TOPICS[topic.id]
   section = content.sections.find((s) => s.id === id) ?? content.sections[0]
   halt(); t = section.start; untouched = true; picked = ''; chosen = section.stops.findIndex((s) => s.t === t)
-  globe.view = viewOf(section.view, section.on, t); rideWith(section.view, section.on, t)
+  globe.view = { ...viewOf(section.view, section.on, t), zoom: 1 }; zoomGoal = null; rideWith(section.view, section.on, t)
   paintLand()
   globe.mark(section.mark ? globe.relief.row(section.mark) : -1)
   globe.mute = topic.id === 'geology' ? 0 : has('states') ? 0.8 : 0.25
@@ -326,6 +338,7 @@ function openSection(id: string): void {
   drawHeader(); drawSections(); drawTrack(); drawEvent(); drawOptions(); fit()
   void addLayers()
   if (topic.id === 'geology') landscapes.want(t, 1)
+  if (unit() !== 'Ma') needCoast()
   dirty = true
 }
 
@@ -358,12 +371,13 @@ function familyInks(): Ink[] {
 /** Stop moving, and stop playing. */
 function halt(): void { glide = null; playing = false; resting(0); dirty = true }
 
-/** Glide to a view and a date. Between far-away places the globe backs off a little and comes in again. */
-function travel(to: View, time: number, ms = 1600, via?: number): void {
+/** Glide to a view and a date. The size of the globe stays as the person set it, unless they asked to zoom (`zoomed`). */
+function travel(to: View, time: number, ms = 1600, via?: number, zoomed = false): void {
+  if (!zoomed) to = { ...to, zoom: globe.view.zoom }
   if (calm.matches && !playing) { t = time; globe.view = to } else {
-    const from = { ...globe.view }, far = apart(from, to)
+    const from = { ...globe.view }
     from.lon = to.lon - (((to.lon - from.lon + 540) % 360) - 180)
-    glide = { from, to, t0: t, t1: time, via, k: 0, ms, lift: Math.min(0.35, far / 200), loose: false }
+    glide = { from, to, t0: t, t1: time, via, k: 0, ms, zoomed, loose: false }
   }
   dirty = true
 }
@@ -386,7 +400,7 @@ function play(): void {
   glide = null; untouched = false; playing = true; leave = 0; dirty = true
   if (t > section.newest && nextStop(1) >= 0) return
   const [lat, lon, zoom] = section.wide ?? section.view
-  t = section.oldest; globe.view = { lat, lon, zoom }; anchor = null; chosen = -1
+  t = section.oldest; globe.view = { lat, lon, zoom: Math.max(zoom, globe.view.zoom) }; anchor = null; chosen = -1
   const first = section.stops.findIndex((s) => s.t === t)
   if (first >= 0) flyTo(first); else drawEvent()
 }
@@ -451,9 +465,10 @@ function readout(): void {
 /** Tells the globe how much room the panels leave. */
 function fit(): void {
   const head = $('header').getBoundingClientRect(), time = $('#time').getBoundingClientRect(), card = $('#card').getBoundingClientRect()
+  // The globe always fits in the space the panels leave. It does not depend on how long the card's text is, so it never changes size while the story moves on.
   globe.frame = phone.matches
-    ? { left: 0, right: 0, top: head.bottom, bottom: innerHeight - card.bottom + 128, grow: 1.24 }
-    : { left: innerWidth > 1000 ? card.right - 90 : 0, right: 0, top: head.bottom - 14, bottom: innerHeight - time.top - 14, grow: 1.05 }
+    ? { left: 10, right: 10, top: head.bottom + 4, bottom: innerHeight - time.top + 104, grow: 1 }
+    : { left: innerWidth > 1000 ? card.right - 40 : 0, right: innerWidth > 1000 ? 40 : 0, top: head.bottom + 8, bottom: innerHeight - time.top + 8, grow: 1 }
 }
 
 /** True when the relief on the globe is not yet the one for this date, and has not been for a moment. */
@@ -501,9 +516,9 @@ function move(dt: number): void {
   const e = ease(g.k)
   if (g.via === undefined) t = timeAt(section, lerp(placeOf(section, g.t0), placeOf(section, g.t1), e))
   else t = g.k < 0.5 ? lerp(g.t0, g.via, ease(g.k * 2)) : lerp(g.via, g.t1, ease(Math.max(0, (g.k - 0.7) / 0.3)))
-  if (!g.loose) globe.view = { lat: lerp(g.from.lat, g.to.lat, e), lon: ((lerp(g.from.lon, g.to.lon, e) + 540) % 360) - 180, zoom: lerp(g.from.zoom, g.to.zoom, e) + (Math.max(g.from.zoom, g.to.zoom) > 0.95 ? 0 : g.lift * Math.sin(Math.PI * g.k)) }
+  if (!g.loose) globe.view = { lat: lerp(g.from.lat, g.to.lat, e), lon: ((lerp(g.from.lon, g.to.lon, e) + 540) % 360) - 180, zoom: g.zoomed ? lerp(g.from.zoom, g.to.zoom, e) : globe.view.zoom }
   if (g.k < 1) return
-  t = g.t1; if (!g.loose) globe.view = g.to
+  t = g.t1; if (!g.loose) globe.view = { ...g.to, zoom: g.zoomed ? g.to.zoom : globe.view.zoom }
   glide = null
   if (section.stops[chosen]) globe.redraw(section.stops[chosen].claim)
   if (playing) { const ms = reading(); leave = performance.now() + ms; resting(ms) }
@@ -516,13 +531,26 @@ function frame(now: number): void {
   if (glide) { slow = slow * 0.85 + dt * 0.15; moved = now } // the usual time between two pictures while moving
   const light = slow > 45 && now - moved < 400
   if (globe.light !== light) { globe.light = light; dirty = true }
+  if (zoomGoal !== null) {
+    const z = globe.view.zoom, next = calm.matches ? zoomGoal : z + (zoomGoal - z) * Math.min(1, dt / 110)
+    globe.view.zoom = Math.abs(next - zoomGoal) < 0.002 ? zoomGoal : next
+    if (globe.view.zoom === zoomGoal) zoomGoal = null
+    dirty = true
+  }
   if (glide) { move(dt); dirty = true } else if (playing && now >= leave) onward()
   if (now >= redrawAt) dirty = true
   if (dirty) { dirty = false; paint() }
   requestAnimationFrame(frame)
 }
 
-const get = async (name: string) => { const r = await fetch(data(name)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json() }
+/** A map file. The first few were already asked for by index.html, so they arrive sooner. */
+function fetchData(name: string): Promise<Response> {
+  const early = (window as { early?: Record<string, Promise<Response>> }).early, started = early?.[name]
+  if (!started) return fetch(data(name))
+  delete early![name]
+  return started.then((r) => (r.ok ? r : fetch(data(name))), () => fetch(data(name)))
+}
+const get = async (name: string) => { const r = await fetchData(name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.json() }
 const asked: Partial<Record<ModelId, Promise<void>>> = {}
 function rotation(id: 'muller2022' | 'merdith2021'): Promise<void> {
   return (asked[id] ??= get(`rotations-${id}.json`).then((f) => { rotations[id] = new Rotations(parseRotations(unpack(f)), meta) }))
@@ -562,14 +590,36 @@ function listen(): void {
     if (!place || !has('states')) return
     picked = states.pick(...place)?.name ?? ''; dirty = true
   }
+  const zoomTo = (z: number) => { zoomGoal = Math.max(0.12, Math.min(1, z)); if (glide) glide.zoomed = false; dirty = true }
+  $('#zoom-in').addEventListener('click', () => zoomTo((zoomGoal ?? globe.view.zoom) * 0.7))
+  $('#zoom-out').addEventListener('click', () => zoomTo((zoomGoal ?? globe.view.zoom) / 0.7))
+  $('#zoom-fit').addEventListener('click', () => zoomTo(1))
   globe.onDrag = () => { // someone who takes hold of the globe keeps it until the next event
+    zoomGoal = null
     if (playing) { if (glide) glide.loose = true; else if (leave < performance.now() + 4000) { leave = performance.now() + 5000; resting(5000) } } else if (glide) { t = glide.t1; glide = null }
     dirty = true
   }
-  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (Object.values(TOPICS).some((x) => x.sections.some((s) => s.id === id))) { $<HTMLDetailsElement>('#topics').open = false; openSection(id) } })
+  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (topicsFile.topics.some((x) => built(x).some((s) => s.id === id))) { $<HTMLDetailsElement>('#topics').open = false; void go(id) } })
   addEventListener('click', (e) => { const menu = $<HTMLDetailsElement>('#topics'); if (!menu.contains(e.target as Node)) menu.open = false })
   addEventListener('keydown', (e) => { if (e.key === 'Escape') $<HTMLDetailsElement>('#topics').open = false })
   new ResizeObserver(() => { globe.resize(); fit(); drawTrack(); dirty = true }).observe($('#globe'))
+}
+
+/** The loading screen: how much of the first download is done, and taking it away once the globe is drawn. */
+const loading = { want: 9, done: 0, gone: false }
+function loaded(): void { loading.done++; $('#loading').style.setProperty('--done', String(Math.min(0.95, 0.06 + (0.9 * loading.done) / loading.want))) }
+function unveil(): void {
+  if (loading.gone) return
+  loading.gone = true
+  const screen = $('#loading')
+  screen.classList.add('gone'); setTimeout(() => screen.remove(), 600)
+}
+const counted = <T>(p: Promise<T>) => p.then((v) => { loaded(); return v })
+
+/** The ice-age coastline map is only needed away from deep time, so it loads when such a section opens. */
+let coast: Promise<void> | null = null
+function needCoast(): void {
+  coast ??= ages(data(globe.maxTexture >= 8192 && innerWidth >= 900 ? 'coast-age.png' : 'coast-age-small.png')).then((tex) => { globe.setCoast(tex); dirty = true })
 }
 
 async function start(): Promise<void> {
@@ -577,27 +627,37 @@ async function start(): Promise<void> {
   try { saved = localStorage.getItem('look') } catch { /* Saving is blocked. */ }
   wear(saved)
   const small = innerWidth < 900
-  const base = picture(data(`photo/${small ? 'base-small' : 'base'}.webp`)), redraw = () => { dirty = true }
+  // Everyone starts with the lighter photo (0.5 MB). Large screens get the sharper one (1.5 MB) once the globe is showing.
+  const base = counted(picture(fetchData('photo/base-small.webp'))), redraw = () => { dirty = true }
   landscapes = new Landscapes({ step: 5, last: 540, keep: small ? 7 : 12, onReady: redraw, load: (at) => picture(data(`land/${at}.webp`), true) })
-  const [m, table, pieces, turns, outline] = (await Promise.all(['geology', 'landscape', 'carriers', 'rotations-scotese2018', 'outline'].map((n) => get(`${n}.json`)))) as [Meta, Table, ...{ base64: string }[]]
+  const tiles = counted(get('photo/tiles.json'))
+  const [m, table, pieces, turns, outline] = (await Promise.all(['geology', 'landscape', 'carriers', 'rotations-scotese2018', 'outline'].map((n) => counted(get(`${n}.json`))))) as [Meta, Table, ...{ base64: string }[]]
   meta = m
   rotations.scotese2018 = new Rotations(parseRotations(unpack(turns)), table)
   states = new States(small || devicePixelRatio * innerWidth < 1500 ? 2048 : 4096, get, redraw)
   globe = new Globe($('#globe'), $('#labels'), {
-    pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, base: await base, tiles: (await get('photo/tiles.json')) as TileList, tileFolder: data('photo/'), slots: small ? [4, 3] : [6, 4], states, routeInks: ROUTE_LOOKS, onReady: redraw,
+    pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, base: await base, tiles: (await tiles) as TileList, tileFolder: data('photo/'), slots: small ? [4, 3] : [6, 4], states, routeInks: ROUTE_LOOKS, onReady: redraw,
     colors: { sea: SEA, grid: rgb('#c4dcf5'), drowned: rgb('#dba557'), faint: rgb('#ffffff'), strong: rgb('#ff4a35'), glow: rgb(css('glow')) },
   })
   globe.still = calm.matches; calm.addEventListener('change', () => { globe.still = calm.matches })
-  globe.avoid = [$('#brand'), $('#sections'), $('#open-options'), $('#card'), $('#time')]
+  globe.avoid = [$('#brand'), $('#sections'), $('#open-options'), $('#card'), $('#time'), $('#zoom')]
   globe.resize()
   listen()
-  openSection(location.hash.slice(1))
+  await go(location.hash.slice(1))
+  loaded()
   requestAnimationFrame(frame)
-  globe.setCoast(await ages(data(globe.maxTexture >= 8192 && !small ? 'coast-age.png' : 'coast-age-small.png')))
-  dirty = true
+  // Wait for the first landscape too, so the first thing people see is the right map, but never more than 4 seconds.
+  const since = performance.now()
+  await new Promise<void>((done) => { const check = () => (mapReady() || performance.now() - since > 4000 ? done() : setTimeout(check, 100)); check() })
+  loaded(); unveil()
+  if (!small && globe.maxTexture >= 8192) {
+    const sharp = await picture(data('photo/base.webp')).catch(() => null)
+    if (sharp) { globe.setBase(sharp); dirty = true }
+  }
 }
 
 start().catch((err: unknown) => {
   console.error(err)
+  unveil()
   $('#intro').textContent = 'The globe could not start. It needs a browser with WebGL 2, and the map files must finish loading. Reload the page to try again.'
 })

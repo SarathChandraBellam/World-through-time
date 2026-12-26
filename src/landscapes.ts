@@ -22,9 +22,9 @@ export function ramp(): THREE.DataTexture {
 }
 
 /** Loads a world map. A grey one takes a quarter of the memory. */
-export async function picture(url: string, grey = false): Promise<THREE.Texture> {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`${url}: ${r.status}`)
+export async function picture(from: string | Promise<Response>, grey = false): Promise<THREE.Texture> {
+  const r = await (typeof from === 'string' ? fetch(from) : from)
+  if (!r.ok) throw new Error(`${r.url}: ${r.status}`)
   const plain: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }
   const image = await createImageBitmap(await r.blob(), plain)
   const t = new THREE.Texture(image)

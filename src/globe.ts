@@ -117,6 +117,14 @@ export class Globe {
 
   get maxTexture(): number { return this.renderer.capabilities.maxTextureSize }
 
+  /** Swaps in a sharper photo of the whole Earth. */
+  setBase(t: THREE.Texture): void {
+    const old = this.uniforms.base.value as THREE.Texture
+    this.uniforms.base.value = t
+    this.photo.baseWide = (t.image as ImageBitmap).width
+    old.dispose()
+  }
+
   private geometry(mesh: PlateMesh): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3, true))
@@ -247,7 +255,7 @@ export class Globe {
   private place(zoom = this.view.zoom): { d: number; scale: number } {
     const { clientWidth: w, clientHeight: h } = this.host, f = this.frame
     const wide = w - f.left - f.right, high = h - f.top - f.bottom
-    const radius = (Math.min(wide * f.grow, high * 1.06) / 2), half = Math.tan((this.camera.fov * Math.PI) / 360)
+    const radius = (Math.min(wide, high) * f.grow) / 2, half = Math.tan((this.camera.fov * Math.PI) / 360)
     const far = 1 / Math.sin(Math.atan((radius * half) / (h / 2))), d = 1 + (far - 1) * zoom
     this.camera.setViewOffset(w, h, (f.right - f.left) / 2, (f.bottom - f.top) / 2, w, h)
     return { d, scale: h / 2 / half / (d - 1) }

@@ -40,7 +40,7 @@ export class Photo {
   private wanted: Tile[] = []
   private turn = 0
   private folder: string
-  private baseWide: number
+  baseWide: number
   private renderer: THREE.WebGLRenderer
   private onReady: () => void
 
