@@ -30,7 +30,7 @@ const COLORS: Record<string, Rgb> = {
 /** Colours of the globe itself. They are the same in every colour set, because the ground is a photo. */
 const SEA = rgb('#0c1f48'), PLAIN = rgb('#8fa387')
 /** The colour sets of style.css. The first one is what a new visitor sees. */
-const LOOKS = [['white', 'White'], ['cream', 'Cream'], ['blue', 'Blue'], ['teal', 'Teal'], ['black', 'Black']]
+const LOOKS = [['paper', 'Paper'], ['white', 'White'], ['cream', 'Cream'], ['blue', 'Blue'], ['teal', 'Teal'], ['black', 'Black']]
 const MODELS: { id: ModelId; name: string; note: string }[] = [
   { id: 'scotese2018', name: 'Landscapes', note: 'Mountains, lowlands and seas, by Scotese and Wright' },
   { id: 'muller2022', name: 'Plain outlines, version 1', note: 'Today’s land shapes, moved by Müller and others' },
@@ -118,9 +118,7 @@ function drawTrack(): void {
     if (from >= section.oldest) break
     if (start <= from) continue
     const end = Math.min(start, section.oldest), band = make('div', '', 'band'), share = (across(from) - across(end)) / 100
-    band.style.cssText = `left:${across(end)}%;width:${share * 100}%;background:${color}`
-    const [r, g, b] = color[0] === '#' ? rgb(color) : [1, 1, 1]
-    if (0.3 * r + 0.59 * g + 0.11 * b < 0.42) band.classList.add('dark')
+    band.style.cssText = `left:${across(end)}%;width:${share * 100}%;background:color-mix(in srgb, ${color} 42%, var(--page))`
     if (share * width > name.length * 7.4 + 8) band.append(make('b', name))
     track.append(band)
     from = end
@@ -134,8 +132,26 @@ function drawTrack(): void {
   first.textContent = dateText(section.oldest).join(' '); last.textContent = dateText(section.newest).join(' ').trim()
 }
 
+/** Every event of the section as a list beside the globe. The chosen one opens with its story and source. */
+function drawList(): void {
+  $('#events').replaceChildren(...section.stops.map((s, i) => {
+    const li = make('li'), b = make('button', '', 'item'), c = content.claims[s.claim]
+    b.type = 'button'
+    b.append(make('small', s.undated ? 'No date' : dateText(s.t).join(' ').trim()), make('span', c.title))
+    b.onclick = () => { if (chosen === i) return; goTo(i) }
+    li.append(b)
+    return li
+  }))
+}
+
 function drawEvent(): void {
   const box = $('#event'), stop = section.stops[chosen]
+  const items = $('#events').children
+  for (let i = 0; i < items.length; i++) items[i].classList.toggle('on', i === chosen)
+  const here = items[chosen] as HTMLElement | undefined
+  if (here && box.parentElement !== here) here.append(box)
+  else if (!here && box.parentElement !== $('#card')) $('#steps').before(box)
+  if (here) requestAnimationFrame(() => here.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }))
   box.hidden = !stop
   $('#intro').hidden = Boolean(stop) || !untouched
   const n = section.stops.length, older = nextStop(-1), newer = nextStop(1)
@@ -152,7 +168,8 @@ function drawEvent(): void {
   const more = make('details', '', c.confidence.replace(' ', '-')), head = make('summary')
   const word = make('u'), name = () => { word.textContent = more.open ? 'Show less' : brief.matches ? 'Read more' : 'Evidence' }
   head.append(make('i'), c.confidence[0].toUpperCase() + c.confidence.slice(1), word)
-  more.ontoggle = () => { name(); if (more.open && playing) halt() }
+  more.ontoggle = () => { name(); if (more.open && playing && more.dataset.auto !== '1') halt(); delete more.dataset.auto }
+  if (!brief.matches) { more.dataset.auto = '1'; more.open = true }
   more.append(head, make('p', c.text, 'phone-text'), make('p', c.reason))
   for (const e of c.evidence) {
     const src = content.sources[e.source], q = make('blockquote', `“${e.quote}”`)
@@ -335,7 +352,7 @@ function openSection(id: string): void {
   $('#event').dataset.claim = ''
   if (section.id === 'india') void Promise.all([rotation('muller2022'), rotation('merdith2021')]).then(() => { dirty = true })
   document.body.dataset.topic = topic.id
-  drawHeader(); drawSections(); drawTrack(); drawEvent(); drawOptions(); fit()
+  drawHeader(); drawSections(); drawTrack(); drawList(); drawEvent(); drawOptions(); fit()
   void addLayers()
   if (topic.id === 'geology') landscapes.want(t, 1)
   if (unit() !== 'Ma') needCoast()
@@ -464,11 +481,12 @@ function readout(): void {
 
 /** Tells the globe how much room the panels leave. */
 function fit(): void {
-  const head = $('header').getBoundingClientRect(), time = $('#time').getBoundingClientRect(), card = $('#card').getBoundingClientRect()
-  // The globe always fits in the space the panels leave. It does not depend on how long the card's text is, so it never changes size while the story moves on.
+  if (!phone.matches) document.documentElement.style.setProperty('--head', `${Math.round($('header').getBoundingClientRect().bottom + 16)}px`)
+  const time = $('#time').getBoundingClientRect(), card = $('#card').getBoundingClientRect()
+  // The whole globe, with its haze, always fits in the space beside the story and above the timeline. It never depends on how long the text is.
   globe.frame = phone.matches
-    ? { left: 10, right: 10, top: head.bottom + 4, bottom: innerHeight - time.top + 104, grow: 1 }
-    : { left: innerWidth > 1000 ? card.right - 40 : 0, right: innerWidth > 1000 ? 40 : 0, top: head.bottom + 8, bottom: innerHeight - time.top + 8, grow: 1 }
+    ? { left: 8, right: 8, top: $('header').getBoundingClientRect().bottom + 4, bottom: innerHeight - time.top + 4, grow: 0.92 }
+    : { left: card.right + 16, right: 16, top: 20, bottom: innerHeight - time.top + 12, grow: 0.92 }
 }
 
 /** True when the relief on the globe is not yet the one for this date, and has not been for a moment. */
@@ -640,7 +658,7 @@ async function start(): Promise<void> {
     colors: { sea: SEA, grid: rgb('#c4dcf5'), drowned: rgb('#dba557'), faint: rgb('#ffffff'), strong: rgb('#ff4a35'), glow: rgb(css('glow')) },
   })
   globe.still = calm.matches; calm.addEventListener('change', () => { globe.still = calm.matches })
-  globe.avoid = [$('#brand'), $('#sections'), $('#open-options'), $('#card'), $('#time'), $('#zoom')]
+  globe.avoid = [$('header'), $('#card'), $('#when'), $('#time'), $('#zoom')]
   globe.resize()
   listen()
   await go(location.hash.slice(1))

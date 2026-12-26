@@ -15,6 +15,7 @@ Four of the five topics have a first version. Population genetics is planned.
 | Civilizations and political history | Ancient civilizations, empires, rulers, wars and colonies, modern countries |
 | Cultural evolution | Languages, first beliefs (burials, spirits, nature worship), world religions, how religions spread, trade routes, cultural exchange |
 
+- The title and the topic sit at the top left. Under them, a card lists every event of the section; the chosen one opens with its story, how sure we are, and the quote with its source. The card scrolls by itself, and the globe has the rest of the screen. The first colour set, **Paper**, is a warm off-white chosen to be easy on the eyes.
 - Drag the timeline to move through time, or press **Play** for a guided journey. It moves from event to event, draws arrows from place to place, and waits while you read. Opening **Evidence** or **Read more** pauses it.
 - Play never changes the size of the globe. Zoom with **+** and **−**, a scroll or a pinch, and **Fit** shows the whole globe again. Events with a close-up have a **Zoom in here** button.
 - Zoom in to see more detail. The globe is a NASA satellite picture; sharper pieces load only where you look.

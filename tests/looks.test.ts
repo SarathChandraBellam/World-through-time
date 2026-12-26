@@ -11,10 +11,10 @@ const light = (hex: string) => {
 }
 const contrast = (a: string, b: string) => { const [low, high] = [light(a), light(b)].sort((x, y) => x - y); return (high + 0.05) / (low + 0.05) }
 
-test('the menu offers exactly the colour sets that the styles define, white first', () => {
+test('the menu offers exactly the colour sets that the styles define, paper first', () => {
   const menu = [...read('main.ts').match(/const LOOKS = \[(.*)\]\n/)![1].matchAll(/\['(\w+)'/g)].map((m) => m[1])
   assert.deepEqual(menu, looks.map((l) => l.id))
-  assert.equal(menu[0], 'white')
+  assert.equal(menu[0], 'paper')
 })
 
 test('every colour set gives the same colours a value', () => {
