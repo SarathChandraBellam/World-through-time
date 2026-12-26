@@ -8,7 +8,7 @@ One topic at a time. To change this page, edit `src/content/topics.json` and run
 | 2. Human evolution and migration | 🟡 In progress | 4 of 4 |
 | 3. Population genetics | ⬜ Planned | 0 of 4 |
 | 4. Civilizations and political history | 🟡 In progress | 5 of 5 |
-| 5. Cultural evolution | 🟡 In progress | 4 of 4 |
+| 5. Cultural evolution | 🟡 In progress | 6 of 6 |
 
 ## 1. Geological evolution
 
@@ -60,7 +60,9 @@ Still to do:
 ## 5. Cultural evolution
 
 - ✅ Built: Languages
-- ✅ Built: Religions
+- ✅ Built: First beliefs
+- ✅ Built: World religions
+- ✅ Built: How religions spread
 - ✅ Built: Trade routes
 - ✅ Built: Cultural exchange
 

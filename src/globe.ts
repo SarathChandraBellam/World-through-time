@@ -1,6 +1,7 @@
 import * as THREE from 'three'
-import { Landscapes } from './landscapes.ts'
-import type { Dots, Ink, Segments } from './overlays.ts'
+import { Landscapes, ramp } from './landscapes.ts'
+import { tipAt, type Arrow, type Dots, type Ink, type Segments } from './overlays.ts'
+import { Photo, type TileList } from './photo.ts'
 import { Rotations, rotate, toLatLon, toVec, type PlateMesh, type Vec3 } from './plates.ts'
 import * as glsl from './shaders.ts'
 import type { Box, States } from './states.ts'
@@ -22,10 +23,8 @@ export interface Label {
   /** For a site: what to do when it is tapped. */
   claim?: string
 }
-/** `coast` is today's relief with the sea level of the last ice age (`ice`, thousand years ago) or with states (`year`). `t` is the timeline position. */
+/** `coast` is today's satellite photo with the sea level of the last ice age (`ice`, thousand years ago) or with states (`year`). `t` is the timeline position. */
 export type Scene = { map: 'relief'; t: number } | { map: 'plain'; t: number; rotations: Rotations } | { map: 'coast'; t: number; ice: number; year?: number }
-/** The colours of the ocean and of the edge of the globe. `rim` is how bright the edge is, from 0 to 1. */
-export type Look = Record<'deep' | 'mid' | 'shallow' | 'grid' | 'glow', Rgb> & { rim: number }
 type Rect = [number, number, number, number]
 const meets = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
@@ -46,8 +45,12 @@ export class Globe {
   outline = true
   names = true
   relief: Rotations
+  /** The view the globe is gliding to. Its photo tiles are fetched first. */
+  aim: View | null = null
   private renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   private scene = new THREE.Scene()
+  private full = Math.min(devicePixelRatio, 2)
+  private dotSize = 0
   private camera = new THREE.PerspectiveCamera(24, 1, 0.02, 30)
   private uniforms: Record<string, THREE.IUniform>
   private pieces: THREE.Mesh
@@ -61,25 +64,31 @@ export class Globe {
   private tappable: { x: number; y: number; claim: string }[] = []
   private dots: THREE.Points
   private routes: THREE.Mesh
+  private tips: THREE.Mesh
+  private arrows: (Arrow & { began: number })[] = []
+  /** True for people who asked their device for less movement: arrows are then drawn at once. */
+  still = false
   private states: States
   private host: HTMLElement
   private labelHost: HTMLElement
   private landscapes: Landscapes
-  private today: THREE.Texture
+  private photo: Photo
   private plainMaterial: THREE.RawShaderMaterial
 
-  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; today: THREE.Texture; states: States; routeInks: Ink[]; colors: Record<'drowned' | 'faint' | 'strong', Rgb>; look: Look }) {
-    this.host = host; this.labelHost = labelHost; this.relief = parts.relief; this.landscapes = parts.landscapes; this.today = parts.today; this.states = parts.states
+  constructor(host: HTMLElement, labelHost: HTMLElement, parts: { pieces: PlateMesh; outline: ArrayBuffer; relief: Rotations; landscapes: Landscapes; base: THREE.Texture; tiles: TileList; tileFolder: string; slots: [number, number]; states: States; routeInks: Ink[]; colors: Record<'sea' | 'grid' | 'drowned' | 'faint' | 'strong' | 'glow', Rgb>; onReady: () => void }) {
+    this.host = host; this.labelHost = labelHost; this.relief = parts.relief; this.landscapes = parts.landscapes; this.states = parts.states
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    this.renderer.setPixelRatio(this.full)
     host.append(this.renderer.domElement)
+    this.photo = new Photo(this.renderer, parts.tiles, parts.tileFolder, (parts.base.image as ImageBitmap).width, parts.slots, parts.onReady)
 
     const u = (value: unknown) => ({ value })
     this.uniforms = {
-      ...Object.fromEntries(Object.entries({ ...parts.colors, ...parts.look }).map(([k, v]) => [k, u(v)])),
+      ...Object.fromEntries(Object.entries(parts.colors).map(([k, v]) => [k, u(v)])),
+      base: u(parts.base), atlas: u(this.photo.atlas), book: u(this.photo.book), slots: u(this.photo.slots), ramp: u(ramp()), sun: u(new THREE.Vector3()), today: u(0),
       rot: u(null), step_: u(5), time_: u(0), timeA: u(0), timeB: u(0), mapA: u(null), mapB: u(null), blend: u(0), mode: u(0),
       coast: u(null), coastStep: u(0), land: u([]), shelf: u([]), thin: u(1), thick: u(2.5), opacity: u(0.42), screen: u(new THREE.Vector2()), marked: u(-1),
-      areas: u(parts.states.texture), areaBox: u(new THREE.Vector4()), areaOn: u(0), mute: u(0), now_: u(0), dotSize: u(6), dashes: u(1),
+      areas: u(parts.states.texture), areaBox: u(new THREE.Vector4()), areaOn: u(0), mute: u(0), now_: u(0), dotSize: u(6), dashes: u(1), clock: u(0), routes: u(Array.from({ length: 64 }, () => new THREE.Vector2(0, 1))),
       dotInks: u(Array.from({ length: 24 }, () => new THREE.Vector4())), routeInks: u(parts.routeInks.map((c) => new THREE.Vector4(...c))),
     }
     const material = (vertexShader: string, fragmentShader: string, more: THREE.ShaderMaterialParameters = {}) =>
@@ -99,9 +108,10 @@ export class Globe {
     g.instanceCount = n; g.boundingSphere = new THREE.Sphere()
     this.lines = new THREE.Mesh(g, material(glsl.lineVertex, glsl.lineFragment, { transparent: true, side: THREE.DoubleSide }))
     this.routes = new THREE.Mesh(new THREE.BufferGeometry(), material(glsl.routeVertex, glsl.routeFragment, { transparent: true, side: THREE.DoubleSide }))
+    this.tips = new THREE.Mesh(new THREE.BufferGeometry(), material(glsl.tipVertex, glsl.tipFragment, { transparent: true, side: THREE.DoubleSide }))
     this.dots = new THREE.Points(new THREE.BufferGeometry(), material(glsl.dotVertex, glsl.dotFragment, { transparent: true }))
-    this.routes.visible = this.dots.visible = false
-    ;[air, sea, this.pieces, this.lines, this.routes, this.dots].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; this.scene.add(m) })
+    this.routes.visible = this.tips.visible = this.dots.visible = false
+    ;[air, sea, this.pieces, this.lines, this.dots, this.routes, this.tips].forEach((m, i) => { m.renderOrder = i; m.frustumCulled = false; this.scene.add(m) })
     this.listen()
   }
 
@@ -122,7 +132,11 @@ export class Globe {
     this.scene.add(this.plain)
   }
 
-  set look(l: Look) { for (const [k, v] of Object.entries(l)) this.uniforms[k].value = v }
+  /** Fewer pixels while the globe moves, for a device that cannot keep up. A picture that stands still always has all of them. */
+  get light(): boolean { return this.renderer.getPixelRatio() < this.full }
+  set light(on: boolean) { const ratio = on ? Math.max(1, this.full * 0.6) : this.full; if (this.renderer.getPixelRatio() !== ratio) this.renderer.setPixelRatio(ratio) }
+  /** The colour of the haze around the globe. */
+  set glow(c: Rgb) { this.uniforms.glow.value = c }
 
   setCoast(t: THREE.Texture): void { this.uniforms.coast.value = t }
 
@@ -149,7 +163,7 @@ export class Globe {
     return { def, el }
   }
 
-  /** How strongly the relief is toned down, so that what is drawn on top stands out. */
+  /** How strongly the photo is toned down, so that what is drawn on top stands out. */
   set mute(v: number) { this.uniforms.mute.value = v }
 
   setDots(d: Dots | null, inks: Ink[], size: number): void {
@@ -158,21 +172,49 @@ export class Globe {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(d.place, 3)); g.setAttribute('span', new THREE.BufferAttribute(d.span, 2)); g.setAttribute('group_', new THREE.BufferAttribute(d.group, 1))
     this.dots.geometry.dispose(); this.dots.geometry = g
-    this.uniforms.dotSize.value = size * this.renderer.getPixelRatio()
+    this.dotSize = size
     this.setInks(inks)
   }
 
   /** Colours of the dot groups. The last one is used for every later group. */
   setInks(inks: Ink[]): void { (this.uniforms.dotInks.value as THREE.Vector4[]).forEach((v, i) => v.set(...inks[Math.min(i, inks.length - 1)])) }
 
-  setRoutes(s: Segments | null): void {
-    this.routes.visible = Boolean(s?.ink.length)
+  setRoutes(s: Segments | null, arrows: Arrow[]): void {
+    this.routes.visible = Boolean(s?.ink.length); this.tips.visible = arrows.length > 0
+    this.arrows = arrows.map((a) => ({ ...a, began: 0 }))
+    const tips = new THREE.InstancedBufferGeometry()
+    tips.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0.35, 0, 0, -0.95, 0.62, 0, -0.95, -0.62, 0]), 3))
+    for (const [name, size] of [['tip', 3], ['back', 3], ['look', 3]] as const) tips.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, arrows.length) * size), size))
+    tips.instanceCount = arrows.length; tips.boundingSphere = new THREE.Sphere()
+    this.tips.geometry.dispose(); this.tips.geometry = tips
     if (!s?.ink.length) return
     const g = new THREE.InstancedBufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 1, -1, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3])
-    for (const [name, size] of [['a', 3], ['b', 3], ['run', 2], ['span', 2], ['ink', 1], ['dash', 1]] as const) g.setAttribute(name, new THREE.InstancedBufferAttribute(s[name], size))
+    for (const [name, size] of [['a', 3], ['b', 3], ['run', 2], ['span', 2], ['ink', 1], ['dash', 1], ['route', 1]] as const) g.setAttribute(name, new THREE.InstancedBufferAttribute(s[name], size))
     g.instanceCount = s.ink.length; g.boundingSphere = new THREE.Sphere()
     this.routes.geometry.dispose(); this.routes.geometry = g
+  }
+
+  /** Draw the arrows of an event again from the start. */
+  redraw(claim: string): void { for (const a of this.arrows) if (a.claim === claim) a.began = 0 }
+
+  /** Moves the arrows on: each one grows from its start to its end when its time comes. Returns how many milliseconds to wait before the next picture. */
+  private march(t: number, now: number): number {
+    const mine = this.arrows.some((a) => a.claim === this.chosen && t <= a.t && t >= a.to), g = this.tips.geometry, routes = this.uniforms.routes.value as THREE.Vector2[]
+    let wait = Infinity
+    this.arrows.forEach((a, i) => {
+      const on = t <= a.t && t >= a.to
+      if (!on) a.began = 0; else if (!a.began) a.began = now
+      const k = on ? (this.still ? 1 : Math.min(1, (now - a.began) / (900 + 1500 * Math.min(1, a.long)))) : 0, far = a.long * k * k * (3 - 2 * k), strong = !mine || a.claim === this.chosen
+      routes[i + 1].set(on ? far : -1, strong ? 1 : 0.4)
+      if (on && k < 1) wait = 0
+      const [tip, back] = tipAt(a, far)
+      g.getAttribute('tip').setXYZ(i, ...tip); g.getAttribute('back').setXYZ(i, ...back); g.getAttribute('look').setXYZ(i, a.ink, on && a.head ? (strong ? 1 : 0.4) : 0, a.inset * Math.max(0, Math.min(1, (k - 0.8) * 5)))
+    })
+    for (const name of ['tip', 'back', 'look']) g.getAttribute(name).needsUpdate = true
+    if (this.still) return Infinity
+    this.uniforms.clock.value = (now / 1400) % 1000
+    return mine ? Math.min(wait, 33) : wait
   }
 
   /** The place under a point of the screen, or null beside the globe. */
@@ -185,10 +227,10 @@ export class Globe {
   }
 
   /** The part of the world in view, as a box in degrees, and the size of a pixel there. */
-  private window(d: number, scale: number): { box: Box; pixel: number } {
+  private window(view: View, d: number, scale: number): { box: Box; pixel: number } {
     const { clientWidth: w, clientHeight: h } = this.host, f = this.frame, half = Math.tan((this.camera.fov * Math.PI) / 360)
     const cx = f.left + (w - f.left - f.right) / 2, cy = f.top + (h - f.top - f.bottom) / 2, far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)), a = Math.atan((far * half) / (h / 2)), s = d * Math.sin(a)
-    const reach = s >= 1 ? Math.acos(1 / d) : Math.asin(s) - a, deg = 180 / Math.PI, { lat, lon } = this.view, high = reach * deg
+    const reach = s >= 1 ? Math.acos(1 / d) : Math.asin(s) - a, deg = 180 / Math.PI, { lat, lon } = view, high = reach * deg
     const wide = Math.abs(lat) + high >= 89 ? 180 : Math.asin(Math.min(1, Math.sin(reach) / Math.cos(lat / deg))) * deg
     return { box: { west: lon - wide, north: Math.min(90, lat + high), wide: wide * 2, high: Math.min(90, lat + high) - Math.max(-90, lat - high) }, pixel: deg / scale }
   }
@@ -202,24 +244,27 @@ export class Globe {
   }
 
   /** Distance from the Earth's centre that gives the wanted size on screen, and the pixels per radian at the middle of the view. */
-  private place(): { d: number; scale: number } {
+  private place(zoom = this.view.zoom): { d: number; scale: number } {
     const { clientWidth: w, clientHeight: h } = this.host, f = this.frame
     const wide = w - f.left - f.right, high = h - f.top - f.bottom
     const radius = (Math.min(wide * f.grow, high * 1.06) / 2), half = Math.tan((this.camera.fov * Math.PI) / 360)
-    const far = 1 / Math.sin(Math.atan((radius * half) / (h / 2))), d = 1 + (far - 1) * this.view.zoom
+    const far = 1 / Math.sin(Math.atan((radius * half) / (h / 2))), d = 1 + (far - 1) * zoom
     this.camera.setViewOffset(w, h, (f.right - f.left) / 2, (f.bottom - f.top) / 2, w, h)
     return { d, scale: h / 2 / half / (d - 1) }
   }
 
-  draw(s: Scene): void {
+  /** Draws one picture. Returns how many milliseconds to wait before the next one, or Infinity when nothing on the globe is moving. */
+  draw(s: Scene): number {
     const u = this.uniforms, relief = s.map === 'relief', pair = relief ? this.landscapes.pair(s.t) : null
     u.mode.value = relief ? 0 : s.map === 'plain' ? 1 : 2
     this.pieces.visible = relief
     this.lines.visible = this.outline && s.map === 'relief' && s.t > 0
     if (this.plain) this.plain.visible = s.map === 'plain'
     if (pair) { u.mapA.value = pair.a; u.mapB.value = pair.b; u.timeA.value = pair.ta; u.timeB.value = pair.tb; u.blend.value = pair.mix }
-    if (s.map === 'coast') { u.mapA.value = u.mapB.value = this.today; u.coastStep.value = Math.round(s.ice * 2) }
-    u.now_.value = s.t
+    if (s.map === 'coast') u.coastStep.value = Math.round(s.ice * 2)
+    const today = s.map === 'coast' ? 1 : relief ? Math.max(0, 1 - s.t / 2.5) : 0 // the photo takes over during the last 2.5 million years
+    u.today.value = today * today * (3 - 2 * today)
+    u.now_.value = s.t; u.dotSize.value = this.dotSize * this.renderer.getPixelRatio()
     const turning = s.map === 'plain' ? s.rotations : this.relief
     if (s.map !== 'coast') {
       let tex = this.textures.get(turning)
@@ -230,12 +275,13 @@ export class Globe {
       }
       u.rot.value = tex; u.time_.value = s.t
     }
+    let wait = this.arrows.length ? this.march(s.t, performance.now()) : Infinity
     const { d, scale } = this.place(), eye = swap(toVec(this.view.lat, this.view.lon))
     u.dashes.value = scale / 11
     const withStates = s.map === 'coast' && s.year !== undefined
     u.areaOn.value = withStates && this.states.shown.length ? 0.86 : 0
     if (withStates) {
-      const { box, pixel } = this.window(d, scale), had = this.states.shown.length
+      const { box, pixel } = this.window(this.view, d, scale), had = this.states.shown.length
       this.states.update(s.year!, box, pixel)
       const b = this.states.box
       u.areaBox.value.set(b.west, b.north, b.wide, b.high)
@@ -246,8 +292,16 @@ export class Globe {
     u.thick.value = this.view.zoom < 0.5 ? 3 : 2.5
     this.camera.position.set(eye[0] * d, eye[1] * d, eye[2] * d)
     this.camera.lookAt(0, 0, 0)
+    this.camera.updateMatrixWorld()
+    u.sun.value.set(-0.62, 0.62, 0.95).normalize().transformDirection(this.camera.matrixWorld)
+    if (today) {
+      const to = this.aim ?? this.view, near = this.aim ? this.place(to.zoom) : { d, scale }
+      this.photo.want(to, this.window(to, near.d, near.scale).box, near.scale * this.full)
+      if (this.photo.step()) wait = 0
+    }
     this.renderer.render(this.scene, this.camera)
     this.placeLabels(s, d, eye, scale, withStates)
+    return wait
   }
 
   /** Names for the largest states. Spans are reused, because the list changes often. */

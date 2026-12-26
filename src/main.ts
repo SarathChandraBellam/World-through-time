@@ -1,15 +1,16 @@
 import '@fontsource-variable/geologica/wght.css'
 import './style.css'
-import { prepare, yearBands, yearText, LAST_YEAR, type Layer, type Stop, type Topic, type Unit, type Words, type Evidence } from './content.ts'
+import { placeOf, prepare, timeAt, yearBands, yearText, LAST_YEAR, type Layer, type Stop, type Topic, type Unit, type Words, type Evidence } from './content.ts'
 import culture from './content/culture.json'
 import geology from './content/geology.json'
 import people from './content/people.json'
 import politics from './content/politics.json'
 import topicsFile from './content/topics.json'
-import { Globe, type Label, type Look, type Rgb, type View } from './globe.ts'
-import { Landscapes, ages, relief } from './landscapes.ts'
+import { Globe, type Label, type Rgb, type View } from './globe.ts'
+import { Landscapes, ages, picture, LAND_COLORS, SEA_COLORS } from './landscapes.ts'
 import { drawnRoutes, join, mappedRoutes, parseFinds, parseLanguages, type Dots, type Ink, type Languages } from './overlays.ts'
-import { Rotations, parseMesh, parseRotations, toVec, unpack, type Meta, type ModelId, type Table } from './plates.ts'
+import type { TileList } from './photo.ts'
+import { Rotations, angle, parseMesh, parseRotations, toVec, unpack, type Meta, type ModelId, type Table } from './plates.ts'
 import { States } from './states.ts'
 
 const $ = <T extends HTMLElement>(sel: string): T => document.querySelector<T>(sel)!
@@ -29,6 +30,8 @@ const COLORS: Record<string, Rgb> = {
   'north-america': rgb('#d5cf5c'), 'south-america': rgb('#6cc070'), eurasia: rgb('#b9a2dd'), india: rgb('#f4583f'),
   africa: rgb('#f0b03f'), australia: rgb('#f3a3bb'), antarctica: rgb('#eef6f6'),
 }
+/** Colours of the globe itself. They are the same in every colour set, because the ground is a photo. */
+const SEA = rgb('#0c1f48'), PLAIN = rgb('#8fa387')
 /** The colour sets of style.css. The first one is what a new visitor sees. */
 const LOOKS = [['white', 'White'], ['cream', 'Cream'], ['blue', 'Blue'], ['teal', 'Teal'], ['black', 'Black']]
 const MODELS: { id: ModelId; name: string; note: string }[] = [
@@ -39,7 +42,7 @@ const MODELS: { id: ModelId; name: string; note: string }[] = [
 const DELHI = [501, 28.6, 77.2] as const, EUROPE = 301
 
 /** Line colours and widths, in the order of ROUTE_INKS. */
-const ROUTE_LOOKS: Ink[] = [[...rgb('#b3140c'), 3], [...rgb('#0b5fa5'), 3], [...rgb('#5b2a8c'), 3], [...rgb('#7a2c10'), 1.8], [...rgb('#1c4fa0'), 1.8], [...rgb('#8d1b12'), 1.6], [...rgb('#8d1b12'), 1.1], [...rgb('#8d1b12'), 1]]
+const ROUTE_LOOKS: Ink[] = [[...rgb('#e02a1c'), 3.4], [...rgb('#0a78d8'), 3.4], [...rgb('#a3239b'), 3.4], [...rgb('#c2410c'), 2.4], [...rgb('#0a78d8'), 2.4], [...rgb('#b3140c'), 1.6], [...rgb('#b3140c'), 1.1], [...rgb('#b3140c'), 1]]
 const FIND: Ink[] = [[...rgb('#d61f78'), 0.95]]
 const FAMILY_COLORS = ['#e2574c', '#f0a23a', '#3f7fd0', '#f7d154', '#4fb36b', '#b06fd0', '#38b6b0', '#f08bb8', '#c9c9c9', '#8f8f8f', '#a66a3c', '#7f9b2f', '#ff7f50', '#2e8b8b']
 /** The same families in words, in the order of the data. */
@@ -53,7 +56,10 @@ const data = (name: string) => `${import.meta.env.BASE_URL}data/${name}`
 let topic = topicsFile.topics[0], content = TOPICS.geology, section = content.sections[0], t = section.start, model: ModelId = 'scotese2018', playing = false, dirty = true, chosen = -1, untouched = true
 /** The place the view rides with as time moves, and the last time it was moved for. */
 let anchor: { place: number[]; on: number[]; t: number } | null = null
-let glide: { from: View; to: View; t0: number; t1: number; began: number } | null = null
+/** A move to a view and a date. `k` runs from 0 to 1. `via` is a date to stop at on the way, for a before-and-after. With `loose`, someone has taken hold of the globe, so only the date moves. */
+let glide: { from: View; to: View; t0: number; t1: number; via?: number; k: number; ms: number; lift: number; loose: boolean } | null = null
+/** While playing: the moment to move on to the next event. */
+let leave = 0
 let globe: Globe, landscapes: Landscapes, states: States, meta: Meta, languages: Languages | null = null
 /** The state that was tapped last. */
 let picked = ''
@@ -65,18 +71,18 @@ const has = (layer: Layer) => section.layers.includes(layer)
 /** The date in words: exact at an event, and in round steps in between. */
 function shown(): number {
   if (unit() === 'Ma' || section.stops.some((s) => s.t === t || s.before === t)) return t
-  const round = (v: number) => Math.round(v / section.step) * section.step
+  const step = section.step * (section.squeeze !== undefined && t < 10 ? 0.2 : 1), round = (v: number) => Math.round(v / step) * step
   return unit() === 'yr' ? Math.max(section.newest, Math.min(section.oldest, LAST_YEAR - round(LAST_YEAR - t))) : round(t)
 }
 const year = () => LAST_YEAR - Math.round(shown())
-const across = (v: number) => ((section.oldest - v) / span()) * 100
+const across = (v: number) => placeOf(section, v) * 100
 function dateText(v = shown()): [string, string] {
   if (unit() === 'yr') { const [n, era] = yearText(LAST_YEAR - Math.round(v)).split(' '); return [n, era] }
   if (v < (unit() === 'ka' ? section.step : 0.5)) return ['Today', '']
   return unit() === 'ka' ? [Math.round(v * 1000).toLocaleString('en'), 'years ago'] : [String(Math.round(v)), 'million years ago']
 }
-const bands = () => (unit() === 'yr' ? yearBands(section) : content.periods[unit()])
-const periodAt = (v: number) => (unit() === 'yr' ? '' : bands().find(([, start]) => v <= start)?.[0] ?? '')
+const periods = () => (unit() === 'yr' ? yearBands(section) : content.periods[unit()])
+const periodAt = (v: number) => (unit() === 'yr' ? '' : periods().find(([, start]) => v <= start)?.[0] ?? '')
 
 function drawHeader(): void {
   $('#topics summary').textContent = topic.title
@@ -105,10 +111,10 @@ function drawTrack(): void {
   const track = $('#track'), width = track.clientWidth
   track.replaceChildren()
   let from = section.newest
-  for (const [name, start, color] of bands()) {
+  for (const [name, start, color] of section.bands ?? periods()) {
     if (from >= section.oldest) break
     if (start <= from) continue
-    const end = Math.min(start, section.oldest), band = make('div', '', 'band'), share = (end - from) / span()
+    const end = Math.min(start, section.oldest), band = make('div', '', 'band'), share = (across(from) - across(end)) / 100
     band.style.cssText = `left:${across(end)}%;width:${share * 100}%;background:${color}`
     const [r, g, b] = color[0] === '#' ? rgb(color) : [1, 1, 1]
     if (0.3 * r + 0.59 * g + 0.11 * b < 0.42) band.classList.add('dark')
@@ -120,7 +126,8 @@ function drawTrack(): void {
   track.append(make('div', '', 'hand'))
   track.setAttribute('aria-valuemin', String(section.newest))
   track.setAttribute('aria-valuemax', String(section.oldest))
-  const [first, last] = $('#ends').children
+  const [first, middle, last] = $('#ends').children
+  middle.textContent = section.squeeze === undefined ? '' : 'Older times are squeezed'
   first.textContent = dateText(section.oldest).join(' '); last.textContent = dateText(section.newest).join(' ').trim()
 }
 
@@ -142,7 +149,7 @@ function drawEvent(): void {
   const more = make('details', '', c.confidence.replace(' ', '-')), head = make('summary')
   const word = make('u'), name = () => { word.textContent = more.open ? 'Show less' : brief.matches ? 'Read more' : 'Evidence' }
   head.append(make('i'), c.confidence[0].toUpperCase() + c.confidence.slice(1), word)
-  more.ontoggle = name
+  more.ontoggle = () => { name(); if (more.open && playing) halt() }
   more.append(head, make('p', c.text, 'phone-text'), make('p', c.reason))
   for (const e of c.evidence) {
     const src = content.sources[e.source], q = make('blockquote', `“${e.quote}”`)
@@ -150,7 +157,10 @@ function drawEvent(): void {
     more.append(q)
   }
   name()
-  box.replaceChildren(make('h2', c.title), ...(c.when === 'Today' || c.when === `About ${stop.t} million years ago` || c.when === dateText(stop.t).join(' ') ? [] : [make('p', c.when, 'date')]), ...(stop.before === undefined ? [] : [compare(stop)]), make('p', c.text, 'text'), more)
+  const debate = c.views?.length ? make('div', '', 'views') : null
+  debate?.append(make('h3', 'Where experts disagree'), ...c.views!.map((v) => para(make('b', `${v.name}: `), `${v.text} `, link(content.sources[v.source].cite, content.sources[v.source].url))))
+  if (debate) more.querySelector('.phone-text')!.after(debate.cloneNode(true))
+  box.replaceChildren(make('h2', c.title), ...(c.when === 'Today' || c.when === `About ${stop.t} million years ago` || c.when === dateText(stop.t).join(' ') ? [] : [make('p', c.when, 'date')]), ...(stop.before === undefined ? [] : [compare(stop)]), make('p', c.text, 'text'), ...(debate ? [debate] : []), more)
 }
 
 /** Two buttons that move the map between the date before a change and the date after it. */
@@ -159,7 +169,7 @@ function compare(stop: Stop): HTMLElement {
   for (const [word, at] of [['Before', stop.before!], ['After', stop.t]] as const) {
     const b = make('button', `${word}, ${dateText(at).join(' ')}`)
     b.type = 'button'; b.dataset.at = String(at)
-    b.onclick = () => { playing = false; travel({ ...globe.view }, at) }
+    b.onclick = () => { halt(); travel({ ...globe.view }, at) }
     box.append(b)
   }
   return box
@@ -199,26 +209,28 @@ function drawOptions(): void {
   kids.push(show)
   if (topic.id !== 'geology') { kids.push(...about()); box.replaceChildren(...kids); return }
   const key = make('div', '', 'key')
-  key.append(make('i'), ...['Deep sea', 'Shallow', 'Lowland', 'High', 'Highest'].map((x) => make('span', x)))
+  const bar = make('i')
+  bar.style.background = `linear-gradient(90deg, ${[...SEA_COLORS, ...LAND_COLORS].map(([h, c]) => `${c} ${(h < 0 ? 40 - 40 * Math.sqrt(-h / 7000) : 40 + 60 * Math.sqrt(h / 7000)).toFixed(1)}%`).join(', ')})`
+  key.append(bar, ...['Deep sea', 'Shallow', 'Lowland', 'High', 'Highest'].map((x) => make('span', x)))
   kids.push(make('h3', 'What the colours mean'), key)
   const macrostrat = ['Period dates and colours: ', link('Macrostrat', 'https://macrostrat.org'), ', CC BY 4.0. '] as const
-  const etopo = ['Today’s relief: ', link('ETOPO 2022', 'https://doi.org/10.25921/fd45-gt74'), ', US NOAA. Ice areas and coasts: ', link('Natural Earth', 'https://www.naturalearthdata.com'), '.'] as const
+  const photo = ['Satellite picture: ', link('Blue Marble Next Generation', 'https://science.nasa.gov/earth/earth-observatory/collections/blue-marble/'), ', NASA Earth Observatory, July 2004. Coasts: ', link('Natural Earth', 'https://www.naturalearthdata.com'), '.'] as const
   kids.push(...(ma
-    ? [para('Colour shows height, not plants, deserts or ice. White on an old map is very high ground. Only today’s map also shows ice in white.'),
+    ? [para('On old maps, colour shows height, not plants, deserts or ice. White is very high ground. The last 2.5 million years fade into a satellite picture of today.'),
        make('h3', 'How sure is this?'),
        para('Old heights and shorelines are one team’s estimate, made from rocks and today’s relief. There is one map for every 5 million years, and the steps between are filled in smoothly. Small details can be wrong.'),
        para('Old maps show Antarctica’s rock without its ice, and parts of that rock lie below sea level.'),
-       para('The thin dark lines are today’s coasts, so you can recognise places. The three teams’ maps come from related work. They disagree most about where the continents sat on the globe. India’s speed is measured against Europe.'),
+       para('The thin white lines are today’s coasts, so you can recognise places. The three teams’ maps come from related work. They disagree most about where the continents sat on the globe. India’s speed is measured against Europe.'),
        make('h3', 'Where the names come from'), nameSources(),
        make('h3', 'Data'),
        para('Landscapes: ', link('Scotese and Wright 2018', 'https://doi.org/10.5281/zenodo.5460860'), ', CC BY 4.0, coloured and shaded for this globe, moved with ', link('Scotese’s plate model', 'https://zenodo.org/records/10596610'), ', CC BY 4.0.'),
        para('Outlines: ', link('Müller and others 2022', 'https://zenodo.org/records/13636799'), ' and ', link('Merdith and others 2021', 'https://zenodo.org/records/13635864'), ', CC BY 4.0, simplified for this globe.'),
-       para(...macrostrat, ...etopo)]
-    : [para('Orange land is under water today. White is ice today, or very high ground. The much larger ice sheets of the ice age are not drawn.'),
+       para(...macrostrat, ...photo)]
+    : [para('Orange land is under water today. The rest of the ground is a satellite picture from July 2004, with today’s fields, cities and deserts. The large ice sheets of the ice age are not drawn.'),
        make('h3', 'How sure is this?'),
        para('This map moves in 500-year steps, in cells a few kilometres wide. Dates marked as our own calculation find the last step at which two places were still joined by land.'),
        make('h3', 'Data'),
-       para('Coastlines: ', link('De Groeve and others 2022', 'https://doi.org/10.21942/uva.17215094.v1'), ', CC BY 4.0, resampled for this globe. ', ...macrostrat, ...etopo)]),
+       para('Coastlines: ', link('De Groeve and others 2022', 'https://doi.org/10.21942/uva.17215094.v1'), ', CC BY 4.0, resampled for this globe. ', ...macrostrat, ...photo)]),
   para('A personal project. Not reviewed by geologists.'))
   box.replaceChildren(...kids)
 }
@@ -231,7 +243,7 @@ function looks(): HTMLElement {
     const label = make('label'), input = make('input'), sample = make('i')
     input.type = 'radio'; input.name = 'look'; input.value = id; input.checked = id === now
     input.onchange = () => {
-      wear(id); globe.look = seaLook(); paintLand(); dirty = true
+      wear(id); globe.glow = rgb(css('glow')); dirty = true
       try { localStorage.setItem('look', id) } catch { /* Some browsers block saving. The choice then lasts until the page closes. */ }
     }
     sample.dataset.look = id
@@ -240,15 +252,14 @@ function looks(): HTMLElement {
   return set
 }
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()
-const seaLook = (): Look => ({ deep: rgb(css('deep')), mid: rgb(css('mid')), shallow: rgb(css('shallow')), grid: rgb(css('grid')), glow: rgb(css('glow')), rim: Number(css('rim')) })
 function wear(id: string | null): void {
   document.documentElement.dataset.look = LOOKS.some(([x]) => x === id) ? id! : LOOKS[0][0]
   $<HTMLMetaElement>('meta[name=theme-color]').content = css('page')
 }
 /** Colours of the plain outline maps. The shelf around the land is a mix of land and sea. */
 function paintLand(): void {
-  const sea = rgb(css('deep')), plain = rgb(css('plain')), tint = meta.groups.map((g) => (section.highlight.includes(g) ? COLORS[g] : plain))
-  globe.setLand(tint, tint.map((c) => mix(sea, c, 0.36)))
+  const tint = meta.groups.map((g) => (section.highlight.includes(g) ? COLORS[g] : PLAIN))
+  globe.setLand(tint, tint.map((c) => mix(SEA, c, 0.36)))
 }
 
 const words = (w: Words) => para(...w.map((x) => (typeof x === 'string' ? x : link(x.text, x.url))))
@@ -302,7 +313,7 @@ const rideWith = (view: number[], on: number[] | undefined, time: number) => { a
 function openSection(id: string): void {
   topic = topicOf(id); content = TOPICS[topic.id]
   section = content.sections.find((s) => s.id === id) ?? content.sections[0]
-  playing = false; glide = null; t = section.start; untouched = true; picked = ''; chosen = section.stops.findIndex((s) => s.t === t)
+  halt(); t = section.start; untouched = true; picked = ''; chosen = section.stops.findIndex((s) => s.t === t)
   globe.view = viewOf(section.view, section.on, t); rideWith(section.view, section.on, t)
   paintLand()
   globe.mark(section.mark ? globe.relief.row(section.mark) : -1)
@@ -321,8 +332,8 @@ function openSection(id: string): void {
 /** Fetches what this section draws on the globe, and puts it there. */
 let finds: Dots | null = null
 async function addLayers(): Promise<void> {
-  const mine = section, drawn = drawnRoutes(section.routes), now = () => section === mine
-  globe.setDots(null, [], 0); globe.setRoutes(drawn)
+  const mine = section, drawn = drawnRoutes(section.routes, section.sites), now = () => section === mine
+  globe.setDots(null, [], 0); globe.setRoutes(drawn.segments, drawn.arrows)
   if (has('states')) await states.open()
   if (has('finds')) { finds ??= parseFinds(await get('sites.json')); if (now()) globe.setDots(finds, FIND, 7.5) }
   if (has('languages')) { languages ??= parseLanguages(await get('languages.json')); if (now()) { globe.setDots(languages.dots, familyInks(), 6.5) } }
@@ -330,7 +341,7 @@ async function addLayers(): Promise<void> {
     const file = await get('routes.json'), back = (y: number) => LAST_YEAR - y
     if (now()) globe.setRoutes(join(mappedRoutes(file, [
       ...(has('silk-roads') ? [{ name: 'silk-sea', t: back(-130), to: back(1500) }, { name: 'silk-land', t: back(-130), to: back(1500) }] : []),
-      ...(has('roman-roads') ? [{ name: 'roman-unsure', t: back(100), to: back(400) }, { name: 'roman-sure', t: back(100), to: back(400) }] : [])]), drawn))
+      ...(has('roman-roads') ? [{ name: 'roman-unsure', t: back(100), to: back(400) }, { name: 'roman-sure', t: back(100), to: back(400) }] : [])]), drawn.segments), drawn.arrows)
   }
   dirty = true
 }
@@ -344,42 +355,75 @@ function familyInks(): Ink[] {
   })
 }
 
-/** Glide to a view and a date. */
-function travel(to: View, time: number): void {
-  if (calm.matches) { t = time; globe.view = to } else {
-    const from = { ...globe.view }
+/** Stop moving, and stop playing. */
+function halt(): void { glide = null; playing = false; resting(0); dirty = true }
+
+/** Glide to a view and a date. Between far-away places the globe backs off a little and comes in again. */
+function travel(to: View, time: number, ms = 1600, via?: number): void {
+  if (calm.matches && !playing) { t = time; globe.view = to } else {
+    const from = { ...globe.view }, far = apart(from, to)
     from.lon = to.lon - (((to.lon - from.lon + 540) % 360) - 180)
-    glide = { from, to, t0: t, t1: time, began: performance.now() }
+    glide = { from, to, t0: t, t1: time, via, k: 0, ms, lift: Math.min(0.35, far / 200), loose: false }
   }
   dirty = true
 }
 
-function flyTo(i: number): void {
+function flyTo(i: number, ms?: number, via?: number): void {
   const stop = section.stops[i], to = viewOf(stop.view, stop.on, stop.t)
-  playing = false; chosen = i; untouched = false
+  chosen = i; untouched = false
   rideWith(stop.view, stop.on, stop.t)
   if (unit() === 'Ma') landscapes.want(stop.t)
-  travel(to, stop.t)
+  globe.redraw(stop.claim)
+  travel(to, stop.t, ms, via)
   drawEvent()
 }
+/** Go to an event because someone asked for it. */
+function goTo(i: number): void { halt(); flyTo(i) }
+
+/** Playing is a journey: move to the next event, wait long enough to read about it, and move on. */
+function play(): void {
+  if (playing) { halt(); return }
+  glide = null; untouched = false; playing = true; leave = 0; dirty = true
+  if (t > section.newest && nextStop(1) >= 0) return
+  const [lat, lon, zoom] = section.wide ?? section.view
+  t = section.oldest; globe.view = { lat, lon, zoom }; anchor = null; chosen = -1
+  const first = section.stops.findIndex((s) => s.t === t)
+  if (first >= 0) flyTo(first); else drawEvent()
+}
+function onward(): void {
+  resting(0)
+  const i = nextStop(1), stop = section.stops[i], moves = section.layers.includes('states') || unit() === 'Ma' || unit() === 'ka'
+  const pace = (to: number) => Math.abs(placeOf(section, to) - placeOf(section, t)) * (unit() === 'Ma' ? 34000 : moves ? 16000 : 8000) // moving continents need time to be seen
+  if (stop) {
+    const far = apart(globe.view, viewOf(stop.view, stop.on, stop.t))
+    flyTo(i, Math.max(1700 + far * 16 + (stop.before === undefined ? 0 : 1500), Math.min(11000, pace(stop.t))), stop.before)
+  } else if (t > section.newest) { chosen = -1; drawEvent(); travel({ ...globe.view }, section.newest, Math.max(1200, Math.min(9000, pace(section.newest)))) } else halt()
+}
+/** Shows on the card how long the journey waits here. 0 takes the line away. */
+function resting(ms: number): void {
+  const line = $('#rest')
+  line.hidden = !ms; line.style.animation = 'none'
+  if (ms) { void line.offsetWidth; line.style.animation = `rest ${ms}ms linear` }
+}
+/** The wait at an event, from the length of the text on the card. Small screens show only the title until someone asks for more. */
+const reading = () => { const c = section.stops[chosen] && content.claims[section.stops[chosen].claim]; return c && brief.matches ? 5500 : c ? Math.max(4200, Math.min(11000, 1800 + (c.title.length + c.text.length + (c.views ?? []).reduce((n, v) => n + v.text.length, 0)) * 34)) : 0 }
 
 function setTime(v: number): void {
-  glide = null; playing = false; untouched = false
+  halt(); untouched = false
   t = Math.max(section.newest, Math.min(section.oldest, v))
   dirty = true
 }
 
 /** Angle between two points of view, in degrees. */
 function apart(a: View, b: View): number {
-  const p = toVec(a.lat, a.lon), q = toVec(b.lat, b.lon)
-  return (Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) * 180) / Math.PI
+  return (angle(toVec(a.lat, a.lon), toVec(b.lat, b.lon)) * 180) / Math.PI
 }
 
 /** The event at this moment, if one is close and in view. Keeps the chosen one when two share a date. */
 function settle(): void {
   if (glide) return
-  const near = span() * 0.012, off = (i: number) => Math.abs(section.stops[i].t - t)
-  const { t: end, before } = section.stops[chosen] ?? { t: 0 } as Stop, comparing = before !== undefined && t <= before + near && t >= end - near
+  const near = 0.012, here = placeOf(section, t), off = (i: number) => Math.abs(placeOf(section, section.stops[i].t) - here)
+  const { t: end, before } = section.stops[chosen] ?? { t: 0 } as Stop, comparing = before !== undefined && t <= before + span() * near && t >= end - span() * near
   const inView = (s: Stop) => { const v = viewOf(s.view, s.on, t); return apart(v, globe.view) < 30 + 60 * globe.view.zoom }
   if (comparing) return
   let best = chosen >= 0 && off(chosen) <= near ? chosen : -1
@@ -441,26 +485,39 @@ function paint(): void {
   readout()
   globe.chosen = section.stops[chosen]?.claim ?? ''
   if (has('languages') && languages) globe.setInks(familyInks())
-  if (unit() !== 'Ma') globe.draw({ map: 'coast', t, ice: unit() === 'ka' && v <= 26 ? v : 0, year: has('states') ? year() : undefined })
-  else if (model === 'scotese2018') { landscapes.want(glide ? glide.t1 : t, playing ? 5 : 1); globe.draw({ map: 'relief', t }) }
-  else globe.draw({ map: 'plain', t, rotations: rotations[model]! })
+  globe.aim = glide?.to ?? null
+  const wait = unit() !== 'Ma' ? globe.draw({ map: 'coast', t, ice: unit() === 'ka' && v <= 26 ? v : 0, year: has('states') ? year() : undefined })
+    : model === 'scotese2018' ? (landscapes.want(glide && !playing ? glide.t1 : t, playing ? 5 : 1), globe.draw({ map: 'relief', t }))
+    : globe.draw({ map: 'plain', t, rotations: rotations[model]! })
+  redrawAt = performance.now() + wait
 }
 
-let last = 0
+/** True when the map for this moment is here. A journey waits for it. */
+const mapReady = () => (unit() === 'Ma' ? model !== 'scotese2018' || landscapes.sharp(t) : !has('states') || states.ready(year()))
+const ease = (k: number) => k * k * (3 - 2 * k)
+function move(dt: number): void {
+  const g = glide!, lerp = (a: number, b: number, k: number) => a + (b - a) * k
+  if (!playing || mapReady()) g.k = Math.min(1, g.k + (calm.matches ? 1 : dt / g.ms))
+  const e = ease(g.k)
+  if (g.via === undefined) t = timeAt(section, lerp(placeOf(section, g.t0), placeOf(section, g.t1), e))
+  else t = g.k < 0.5 ? lerp(g.t0, g.via, ease(g.k * 2)) : lerp(g.via, g.t1, ease(Math.max(0, (g.k - 0.7) / 0.3)))
+  if (!g.loose) globe.view = { lat: lerp(g.from.lat, g.to.lat, e), lon: ((lerp(g.from.lon, g.to.lon, e) + 540) % 360) - 180, zoom: lerp(g.from.zoom, g.to.zoom, e) + (Math.max(g.from.zoom, g.to.zoom) > 0.95 ? 0 : g.lift * Math.sin(Math.PI * g.k)) }
+  if (g.k < 1) return
+  t = g.t1; if (!g.loose) globe.view = g.to
+  glide = null
+  if (section.stops[chosen]) globe.redraw(section.stops[chosen].claim)
+  if (playing) { const ms = reading(); leave = performance.now() + ms; resting(ms) }
+}
+
+let last = 0, redrawAt = Infinity, slow = 0, moved = 0
 function frame(now: number): void {
-  const dt = Math.min(0.1, (now - last) / 1000)
+  const dt = Math.min(250, now - last)
   last = now
-  if (glide) {
-    const k = Math.min(1, (now - glide.began) / 1600), e = k * k * (3 - 2 * k), lerp = (a: number, b: number) => a + (b - a) * e
-    t = lerp(glide.t0, glide.t1)
-    globe.view = { lat: lerp(glide.from.lat, glide.to.lat), lon: lerp(glide.from.lon, glide.to.lon), zoom: lerp(glide.from.zoom, glide.to.zoom) }
-    if (k === 1) { t = glide.t1; globe.view = glide.to; glide = null }
-    dirty = true
-  } else if (playing) {
-    if (unit() === 'Ma' ? model !== 'scotese2018' || landscapes.sharp(t) : !has('states') || states.ready(year())) t = Math.max(section.newest, t - (span() / 30) * dt) // waits for a map that is still loading
-    if (t <= section.newest) playing = false
-    dirty = true
-  }
+  if (glide) { slow = slow * 0.85 + dt * 0.15; moved = now } // the usual time between two pictures while moving
+  const light = slow > 45 && now - moved < 400
+  if (globe.light !== light) { globe.light = light; dirty = true }
+  if (glide) { move(dt); dirty = true } else if (playing && now >= leave) onward()
+  if (now >= redrawAt) dirty = true
   if (dirty) { dirty = false; paint() }
   requestAnimationFrame(frame)
 }
@@ -482,31 +539,33 @@ async function setModel(id: ModelId): Promise<void> {
 }
 
 function listen(): void {
-  const track = $('#track'), at = (e: PointerEvent) => { const r = track.getBoundingClientRect(); return section.oldest - ((e.clientX - r.left) / r.width) * span() }
+  const track = $('#track'), at = (e: PointerEvent) => { const r = track.getBoundingClientRect(); return timeAt(section, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))) }
   let moved = false, from = 0
   track.addEventListener('pointerdown', (e) => { track.setPointerCapture(e.pointerId); moved = false; from = e.clientX })
   track.addEventListener('pointermove', (e) => { if (track.hasPointerCapture(e.pointerId) && (moved || Math.abs(e.clientX - from) > 3)) { moved = true; setTime(at(e)) } })
   track.addEventListener('pointerup', (e) => {
     if (moved) return
-    const v = at(e), reach = (10 / track.clientWidth) * span()
-    const hit = section.stops.reduce((best, s, i) => (Math.abs(s.t - v) < reach && (best < 0 || Math.abs(s.t - v) < Math.abs(section.stops[best].t - v)) ? i : best), -1)
-    if (hit >= 0) flyTo(hit); else setTime(v)
+    const v = at(e), off = section.stops.map((s) => Math.abs(across(s.t) - across(v)) * 0.01 * track.clientWidth), hit = off.indexOf(Math.min(...off))
+    if (off[hit] < 10) goTo(hit); else setTime(v)
   })
   track.addEventListener('keydown', (e) => {
     const small = unit() === 'yr' && span() > 1000 ? 10 : section.step, step: Record<string, number> = { ArrowLeft: small, ArrowRight: -small, ArrowUp: -small, ArrowDown: small, PageUp: -small * 10, PageDown: small * 10, Home: 1e6, End: -1e6 }
     if (step[e.key] === undefined) return
     e.preventDefault(); setTime(t + step[e.key])
   })
-  $('#back').addEventListener('click', () => { const i = nextStop(-1); if (i >= 0) flyTo(i) })
-  $('#next').addEventListener('click', () => { const i = nextStop(1); if (i >= 0) flyTo(i) })
-  $('#play').addEventListener('click', () => { glide = null; untouched = false; if (!playing && t <= section.newest) { const [lat, lon, zoom] = section.wide ?? section.view; t = section.oldest; globe.view = { lat, lon, zoom }; anchor = null } playing = !playing; dirty = true })
+  $('#back').addEventListener('click', () => { const i = nextStop(-1); if (i >= 0) goTo(i) })
+  $('#next').addEventListener('click', () => { const i = nextStop(1); if (i >= 0) goTo(i) })
+  $('#play').addEventListener('click', play)
   globe.onTap = (place, claim) => {
     const i = claim ? section.stops.findIndex((s) => s.claim === claim) : -1
-    if (i >= 0) { flyTo(i); return }
+    if (i >= 0) { goTo(i); return }
     if (!place || !has('states')) return
     picked = states.pick(...place)?.name ?? ''; dirty = true
   }
-  globe.onDrag = () => { if (glide) { t = glide.t1; glide = null } dirty = true }
+  globe.onDrag = () => { // someone who takes hold of the globe keeps it until the next event
+    if (playing) { if (glide) glide.loose = true; else if (leave < performance.now() + 4000) { leave = performance.now() + 5000; resting(5000) } } else if (glide) { t = glide.t1; glide = null }
+    dirty = true
+  }
   addEventListener('hashchange', () => { const id = location.hash.slice(1); if (Object.values(TOPICS).some((x) => x.sections.some((s) => s.id === id))) { $<HTMLDetailsElement>('#topics').open = false; openSection(id) } })
   addEventListener('click', (e) => { const menu = $<HTMLDetailsElement>('#topics'); if (!menu.contains(e.target as Node)) menu.open = false })
   addEventListener('keydown', (e) => { if (e.key === 'Escape') $<HTMLDetailsElement>('#topics').open = false })
@@ -518,17 +577,17 @@ async function start(): Promise<void> {
   try { saved = localStorage.getItem('look') } catch { /* Saving is blocked. */ }
   wear(saved)
   const small = innerWidth < 900
-  const today = relief(data(small ? 'today-small.webp' : 'today.webp'))
-  landscapes = new Landscapes({ step: 5, last: 540, keep: small ? 7 : 12, onReady: () => { dirty = true }, load: (at) => (at === 0 ? today : relief(data(`land/${at}.webp`), small ? 2048 : undefined)) })
+  const base = picture(data(`photo/${small ? 'base-small' : 'base'}.webp`)), redraw = () => { dirty = true }
+  landscapes = new Landscapes({ step: 5, last: 540, keep: small ? 7 : 12, onReady: redraw, load: (at) => picture(data(`land/${at}.webp`), true) })
   const [m, table, pieces, turns, outline] = (await Promise.all(['geology', 'landscape', 'carriers', 'rotations-scotese2018', 'outline'].map((n) => get(`${n}.json`)))) as [Meta, Table, ...{ base64: string }[]]
   meta = m
   rotations.scotese2018 = new Rotations(parseRotations(unpack(turns)), table)
-  states = new States(small || devicePixelRatio * innerWidth < 1500 ? 2048 : 4096, get, () => { dirty = true })
+  states = new States(small || devicePixelRatio * innerWidth < 1500 ? 2048 : 4096, get, redraw)
   globe = new Globe($('#globe'), $('#labels'), {
-    pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, today: await today, states, routeInks: ROUTE_LOOKS,
-    look: seaLook(),
-    colors: { drowned: rgb('#f5a13b'), faint: rgb('#1d3b33'), strong: rgb('#c8230f') },
+    pieces: parseMesh(unpack(pieces)), outline: unpack(outline), relief: rotations.scotese2018, landscapes, base: await base, tiles: (await get('photo/tiles.json')) as TileList, tileFolder: data('photo/'), slots: small ? [4, 3] : [6, 4], states, routeInks: ROUTE_LOOKS, onReady: redraw,
+    colors: { sea: SEA, grid: rgb('#c4dcf5'), drowned: rgb('#dba557'), faint: rgb('#ffffff'), strong: rgb('#ff4a35'), glow: rgb(css('glow')) },
   })
+  globe.still = calm.matches; calm.addEventListener('change', () => { globe.still = calm.matches })
   globe.avoid = [$('#brand'), $('#sections'), $('#open-options'), $('#card'), $('#time')]
   globe.resize()
   listen()

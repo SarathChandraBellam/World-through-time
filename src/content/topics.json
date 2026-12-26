@@ -45,7 +45,9 @@
     { "id": "culture", "title": "Cultural evolution", "status": "in progress",
       "sections": [
         { "id": "languages", "title": "Languages", "status": "built" },
-        { "id": "religions", "title": "Religions", "status": "built" },
+        { "id": "beliefs", "title": "First beliefs", "tab": "First beliefs", "status": "built" },
+        { "id": "religions", "title": "World religions", "tab": "Religions", "status": "built" },
+        { "id": "faiths", "title": "How religions spread", "tab": "Faiths on the move", "status": "built" },
         { "id": "trade", "title": "Trade routes", "tab": "Trade", "status": "built" },
         { "id": "exchange", "title": "Cultural exchange", "tab": "Exchange", "status": "built" }
       ], "todo": [

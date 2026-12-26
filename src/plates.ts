@@ -45,6 +45,9 @@ export function toVec(lat: number, lon: number): Vec3 {
   return [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)]
 }
 
+/** Angle between two directions, in radians. */
+export const angle = (a: Vec3, b: Vec3): number => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))
+
 export function toLatLon([x, y, z]: Vec3): [number, number] {
   return [(Math.asin(Math.max(-1, Math.min(1, z))) * 180) / Math.PI, (Math.atan2(y, x) * 180) / Math.PI]
 }
@@ -92,7 +95,6 @@ export class Rotations {
       return rotate([-x, -y, -z, w], rotate(this.at(plateId, time), toVec(lat, lon)))
     }
     const p = seen(a), q = seen(b)
-    const angle = Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))
-    return (angle * 6371e5) / ((b - a) * 1e6)
+    return (angle(p, q) * 6371e5) / ((b - a) * 1e6)
   }
 }

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { LAST_YEAR, prepare } from '../src/content.ts'
-import { drawnRoutes, mappedRoutes, parseFinds, parseLanguages, ROUTE_INKS } from '../src/overlays.ts'
+import { drawnRoutes, mappedRoutes, parseFinds, parseLanguages, ROUTE_INKS, tipAt } from '../src/overlays.ts'
+import { angle } from '../src/plates.ts'
 import { inside, parseChunk, rings, UNITS, type Chunk } from '../src/states.ts'
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), 'utf8'))
@@ -46,8 +47,12 @@ test('dated finds and languages are read back as points on the globe', () => {
 })
 
 test('routes become short segments of known colours', () => {
-  const drawn = drawnRoutes([{ path: [[0, 0], [10, 20], [30, 40]], kind: 'spread', t: 9, to: 2, claim: 'x' }])
+  const { segments: drawn, arrows: [arrow] } = drawnRoutes([{ path: [[0, 0], [10, 20], [30, 40]], kind: 'spread', t: 9, to: 2, claim: 'x' }])
   unit(drawn.a); unit(drawn.b); assert.ok(drawn.ink.length > 20 && drawn.ink.every((i) => i === ROUTE_INKS.spread))
+  assert.ok(Math.abs(arrow.long - drawn.run.at(-1)!) < 1e-5 && arrow.head)
+  const [tip, back] = tipAt(arrow, arrow.long), end = arrow.line.at(-1)!
+  tip.forEach((v, i) => assert.ok(Math.abs(v - end[i]) < 1e-6)); assert.ok(angle(tip, back) > 0.01, 'the arrowhead needs a direction')
+  for (const far of [0, arrow.long / 3]) assert.ok(tipAt(arrow, far).flat().every(Number.isFinite))
   const file = data('routes.json')
   for (const name of Object.keys(file)) { assert.ok(name in ROUTE_INKS, name); const m = mappedRoutes(file, [{ name, t: 3, to: 1 }]); assert.ok(m.ink.length > 0); unit(m.a) }
 })

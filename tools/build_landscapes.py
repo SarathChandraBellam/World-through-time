@@ -1,4 +1,4 @@
-"""Build the ancient landscapes: one coloured relief map every 5 million years, and the plates that carry them.
+"""Build the ancient landscapes: one height map every 5 million years, and the plates that carry them.
 
 Inputs:
   <dem>       Scotese & Wright 2018 PaleoDEMs, 6 arc-minute NetCDF files (CC BY 4.0)   https://zenodo.org/records/5460860
@@ -6,13 +6,12 @@ Inputs:
               Scotese_Wright_PresentDay_ContinentalPolygons.gpml                       https://zenodo.org/records/24455118
               This is the PALEOMAP plate model, published under CC BY 4.0 at           https://zenodo.org/records/10596610
               (compared: rotations are the same, shapes are the same but for one tiny difference, a few plate numbers differ)
-  <etopo>     ETOPO 2022 60 arc-second surface GeoTIFF, NOAA (free for any use)         https://doi.org/10.25921/fd45-gt74
-  <ice>       ne_50m_glaciated_areas.geojson, Natural Earth (public domain)
   <coast>     ne_50m_coastline.geojson, Natural Earth (public domain)
 
-Usage: python tools/build_landscapes.py <dem> <plates> <etopo> <ice> <coast> <output dir>
+Usage: python tools/build_landscapes.py <dem> <plates> <coast> <output dir>
 Needs: pygplates numpy scipy shapely pillow netCDF4
-Colours show height above or below the sea. They do not show plants, deserts or ice.
+Each map is one grey image with two halves. The top half is the height, the bottom half is light and shadow on the slopes.
+The browser adds the colours (src/landscapes.ts), so a coast stays sharp at every zoom.
 """
 import itertools, json, re, struct, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -21,54 +20,35 @@ import netCDF4
 import numpy as np
 import pygplates
 import shapely
-from PIL import Image, ImageDraw
+from PIL import Image
 from scipy import ndimage
 from shared import quaternions, save as save_json, triangulate
 
-Image.MAX_IMAGE_PIXELS = None
-STOPS = [(-3200, "#0f4c5f"), (-1500, "#14586b"), (-250, "#2f8393"), (-40, "#5fb0b6"), (-1, "#86c9c6"), (0, "#8fa86a"), (250, "#a9b777"), (700, "#cbbf85"),
-         (1500, "#c59b62"), (2600, "#a87148"), (3800, "#8f5f4c"), (4800, "#d9cfc8"), (6000, "#ffffff")]
-XS = [s[0] for s in STOPS]; RGB = np.array([[int(s[1][i:i + 2], 16) for i in (1, 3, 5)] for s in STOPS], float)
+TOP = 7000  # metres
 
 
-def paint(z, degrees):
-    """Height colours with light from the north-west. z has north at the top."""
-    h, w = z.shape
-    lat = np.radians(np.linspace(90, -90, h)); km = 111.2 * degrees
+def grey(z):
+    """Height as a number from 18 to 238, with 128 at sea level. The steps are finest near the coast: less than a metre there, about 120 m on the highest peaks."""
+    return 128 + np.sign(z) * 110 * np.sqrt(np.clip(np.abs(z), 0, TOP) / TOP)
+
+
+def slopes(z, degrees):
+    """Light from the north-west. 128 is flat ground."""
+    lat = np.radians(np.linspace(90, -90, len(z))); km = 111.2 * degrees
     gy = np.gradient(z, axis=0) / km; gx = (np.roll(z, -1, 1) - np.roll(z, 1, 1)) / (2 * km * np.maximum(np.cos(lat), .15))[:, None]
-    slope = np.clip((gx + gy) / 34, -1, 1)
-    light = 1 + .42 * slope * np.where(z > 0, 1, np.interp(z, [-2500, -300], [0.0, .55]))
-    rgb = np.stack([np.interp(z, XS, RGB[:, i]) for i in range(3)], -1)
-    return np.clip(rgb * light[..., None], 0, 255)
-
-
-def save(rgb, path, size, quality):
-    Image.fromarray(rgb.astype("u1")).resize(size, Image.LANCZOS).save(path, quality=quality, method=6)
+    return 128 + 100 * np.clip((gx + gy) / 34, -1, 1) * np.where(z > 0, 1, np.interp(z, [-2500, -300], [.25, .6]))
 
 
 def frame(job):
     path, t, out = job
     d = netCDF4.Dataset(path); z = np.array(d["z"][:], float)
     if d["latitude"][0] < d["latitude"][-1]: z = z[::-1]
-    rgb = paint(ndimage.gaussian_filter(z[:, :-1], .6, mode=("nearest", "wrap")), .1)
-    size = (3072, 1536) if t <= 60 else (2048, 1024)
-    save(rgb, out / f"{t}.webp", size, 72)
+    z = ndimage.gaussian_filter(z[:, :-1] if z.shape[1] % 2 else z, .6, mode=("nearest", "wrap"))
+    wide, quality = (2880, 64) if t <= 100 else (2048, 72)
+    halves = [Image.fromarray(np.clip(np.round(x[:-1]), 0, 255).astype("u1")).resize((wide, wide // 2), Image.LANCZOS) for x in (grey(z), slopes(z, .1))]
+    both = Image.new("L", (wide, wide)); both.paste(halves[0], (0, 0)); both.paste(halves[1], (0, wide // 2))
+    both.save(out / f"{t}.webp", quality=quality, method=5)
     return t
-
-
-def today(etopo, ice, out):
-    z = np.array(Image.open(etopo), dtype=np.float32)
-    h, w = z.shape; z = z.reshape(h // 2, 2, w // 2, 2).mean((1, 3))
-    rgb = paint(z, 1 / 30)
-    mask = Image.new("L", (z.shape[1] // 2, z.shape[0] // 2)); draw = ImageDraw.Draw(mask); W, H = mask.size
-    for f in json.loads(ice.read_text())["features"]:
-        g = f["geometry"]
-        for poly in (g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]):
-            draw.polygon([((x + 180) / 360 * W, (90 - y) / 180 * H) for x, y in poly[0]], fill=255)
-    m = np.array(mask.resize((z.shape[1], z.shape[0]), Image.BILINEAR), float)[..., None] / 255 * (z > 0)[..., None]
-    grey = paint(np.full_like(z, 6000), 1 / 30) * (rgb.mean(-1, keepdims=True) / np.maximum(1, np.stack([np.interp(z, XS, RGB[:, i]) for i in range(3)], -1).mean(-1, keepdims=True)))
-    rgb = rgb * (1 - m) + np.clip(grey * np.array([.93, .97, 1.0]), 0, 255) * m
-    save(rgb, out / "today.webp", (8192, 4096), 70); save(rgb, out / "today-small.webp", (4096, 2048), 72)
 
 
 def carriers(folder, coast, out):
@@ -110,7 +90,7 @@ def carriers(folder, coast, out):
 
 
 def main():
-    dem, model, etopo, ice, coast, out = map(Path, sys.argv[1:7])
+    dem, model, coast, out = map(Path, sys.argv[1:5])
     carriers(model, coast, out)
     if "--plates-only" in sys.argv: return
     land = out / "land"; land.mkdir(parents=True, exist_ok=True)
@@ -122,8 +102,6 @@ def main():
     with ProcessPoolExecutor(4) as pool:
         done = sorted(pool.map(frame, jobs))
     print(len(done), "landscapes,", round(sum(f.stat().st_size for f in land.glob("*.webp")) / 1e6, 1), "MB")
-    today(etopo, ice, out)
-    print("today:", [(f.name, round(f.stat().st_size / 1e6, 2)) for f in out.glob("today*.webp")], "MB")
 
 
 if __name__ == "__main__":

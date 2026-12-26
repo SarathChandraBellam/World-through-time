@@ -1,15 +1,34 @@
-/** Loads the relief maps (one every 5 million years) as they are needed and keeps only a few in memory. */
+/** Loads the ancient height maps (one every 5 million years) as they are needed and keeps only a few in memory. */
 import * as THREE from 'three'
 
 export interface Pair { a: THREE.Texture; b: THREE.Texture; ta: number; tb: number; mix: number }
 
-export async function relief(url: string, maxWidth = Infinity): Promise<THREE.Texture> {
+/** Colours for heights in metres. They show height only, not plants, deserts or ice. The sea matches the satellite photo. */
+export const SEA_COLORS: [number, string][] = [[-7000, '#040a20'], [-5200, '#071230'], [-3800, '#0c1f48'], [-2400, '#143564'], [-1000, '#1d4a83'], [-200, '#28598f'], [-30, '#33699f'], [0, '#4583b0']]
+export const LAND_COLORS: [number, string][] = [[0, '#5d7344'], [150, '#6c7d49'], [450, '#8a8a55'], [900, '#a6905f'], [1700, '#a07d55'], [2700, '#8c6b50'], [3700, '#8f8078'], [4700, '#cfcac4'], [5800, '#ffffff'], [7000, '#ffffff']]
+
+/** The height in metres that each of the 256 steps of a height map stands for. The steps are set in tools/build_landscapes.py. */
+export const heightOf = (step: number): number => { const off = Math.max(-1, Math.min(1, (step - 128) / 110)); return off * Math.abs(off) * 7000 }
+/** One row of colours, one for each step. */
+export function ramp(): THREE.DataTexture {
+  const out = new Uint8Array(256 * 4), part = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
+  for (let s = 0; s < 256; s++) {
+    const z = heightOf(s), list = s < 128 ? SEA_COLORS : LAND_COLORS, j = Math.max(1, list.findIndex(([h]) => h >= z)), [h0, c0] = list[j - 1], [h1, c1] = list[j], k = (z - h0) / (h1 - h0)
+    out.set([...[0, 1, 2].map((i) => part(c0, i) + (part(c1, i) - part(c0, i)) * k), 255], s * 4)
+  }
+  const t = new THREE.DataTexture(out, 256, 1)
+  t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true
+  return t
+}
+
+/** Loads a world map. A grey one takes a quarter of the memory. */
+export async function picture(url: string, grey = false): Promise<THREE.Texture> {
   const r = await fetch(url)
   if (!r.ok) throw new Error(`${url}: ${r.status}`)
   const plain: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }
-  let image = await createImageBitmap(await r.blob(), plain)
-  if (image.width > maxWidth) { const big = image; image = await createImageBitmap(big, { ...plain, resizeWidth: maxWidth, resizeHeight: maxWidth / 2, resizeQuality: 'high' }); big.close() }
+  const image = await createImageBitmap(await r.blob(), plain)
   const t = new THREE.Texture(image)
+  if (grey) t.format = THREE.RedFormat
   t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true
   t.onUpdate = () => { image.close(); t.onUpdate = null }
   return t

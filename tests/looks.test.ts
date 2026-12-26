@@ -21,9 +21,14 @@ test('every colour set gives the same colours a value', () => {
   for (const l of looks) assert.deepEqual(Object.keys(l.set).sort(), Object.keys(looks[0].set).sort(), l.id)
 })
 
+test('names on the globe are easy to read against their own shadow', () => {
+  const common = Object.fromEntries([...read('style.css').match(/:root \{ --gap[^}]*\}/)![0].matchAll(/--([\w-]+): (#\w{6});/g)].map((m) => [m[1], m[2]]))
+  assert.ok(contrast(common.name, common.halo) >= 7 && contrast(common['sea-name'], common['sea-halo']) >= 7)
+})
+
 test('text is easy to read in every colour set', () => {
   for (const { id, set } of looks) {
-    const pairs = [['ink', 'page'], ['ink', 'panel'], ['soft', 'page'], ['soft', 'panel'], ['warn', 'page'], ['warn', 'panel'], ['on-pick', 'pick'], ['sea-name', 'sea-halo'], ['site-name', 'site-halo']]
+    const pairs = [['ink', 'page'], ['ink', 'panel'], ['soft', 'page'], ['soft', 'panel'], ['warn', 'page'], ['warn', 'panel'], ['on-pick', 'pick']]
     for (const [text, back] of pairs) assert.ok(contrast(set[text], set[back]) >= 4.5, `${id}: ${text} on ${back} is ${contrast(set[text], set[back]).toFixed(1)}`)
     for (const back of ['page', 'panel']) assert.ok(contrast(set.edge, set[back]) >= 3, `${id}: button edge on ${back} is ${contrast(set.edge, set[back]).toFixed(2)}`)
   }

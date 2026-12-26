@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { LAST_YEAR, prepare, type Topic } from '../src/content.ts'
+import { LAST_YEAR, placeOf, prepare, timeAt, type Topic } from '../src/content.ts'
 import { statusPage } from '../tools/write_status.ts'
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -55,6 +55,31 @@ each('dots and routes are on Earth, can be seen and lead to an event of their se
     assert.ok(x.t > x.to && x.to < s.oldest && x.t > s.newest, `${name}: ${x.t} to ${x.to} is never on the timeline`)
     assert.ok(s.stops.some((y: any) => y.claim === x.claim), `${name} leads to ${x.claim}, which is not an event here`)
     if (x.path) { assert.ok(x.path.length > 1, name); assert.ok(['forced', 'free', 'spread', 'land', 'sea'].includes(x.kind), name) }
+  }
+})
+
+each('the dots and routes of an event are on the map when its date is reached', ({ sections }) => {
+  const later = ['madjedbebe'] // here the arrow shows a later journey than the event
+  for (const s of sections) for (const x of s.stops) for (const list of [s.sites, s.routes]) {
+    if (x.undated || (list === s.routes && later.includes(x.claim))) continue
+    const mine = list.filter((y: any) => y.claim === x.claim)
+    if (mine.length) assert.ok(mine.some((y: any) => y.t >= x.t && y.to <= x.t), `${s.id}/${x.claim}: nothing to see at ${x.t}`)
+  }
+})
+
+each('the timeline can be read both ways, also where old time is squeezed', ({ sections }) => {
+  for (const s of sections) {
+    assert.ok(s.squeeze === undefined || s.newest + s.squeeze > 0, s.id)
+    assert.ok(Math.abs(placeOf(s, s.oldest)) < 1e-9 && Math.abs(placeOf(s, s.newest) - 1) < 1e-9, s.id)
+    for (const x of s.stops) assert.ok(Math.abs(timeAt(s, placeOf(s, x.t)) - x.t) < 1e-6 * s.oldest, `${s.id}/${x.claim}`)
+  }
+})
+
+each('a debate gives at least two positions, each from a source that is quoted', ({ claims }) => {
+  for (const [id, c] of Object.entries<any>(claims)) {
+    if (!c.views) continue
+    assert.equal(c.confidence, 'debated', id); assert.ok(c.views.length > 1, id)
+    for (const v of c.views) { assert.ok(v.name.trim() && v.text.trim(), id); assert.ok(c.evidence.some((e: any) => e.source === v.source), `${id}: ${v.source} is not quoted`) }
   }
 })
 
